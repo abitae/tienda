@@ -28,4 +28,19 @@ class ApiResponse
             'errors' => $errors,
         ], $code);
     }
+
+    public static function validationError(array $errors, string $message = 'The given data was invalid.'): JsonResponse
+    {
+        return self::error($message, $errors, 422);
+    }
+
+    public static function unauthorized(string $message = 'Unauthenticated.'): JsonResponse
+    {
+        return self::error($message, [], 401);
+    }
+
+    public static function forbidden(string $message = 'This action is unauthorized.'): JsonResponse
+    {
+        return self::error($message, [], 403);
+    }
 }

@@ -17,8 +17,8 @@ class StoreCompanyRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'legal_name' => ['nullable', 'string', 'max:255'],
-            'tax_id' => ['nullable', 'string', 'max:50', Rule::unique('companies', 'tax_id')],
-            'email' => ['nullable', 'email'],
+            'tax_id' => ['nullable', 'string', 'max:50', Rule::unique('companies', 'tax_id')->whereNotNull('tax_id')],
+            'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'logo' => ['nullable', 'string', 'max:500'],
             'website' => ['nullable', 'string', 'max:255'],

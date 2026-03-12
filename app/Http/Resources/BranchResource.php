@@ -25,6 +25,11 @@ class BranchResource extends JsonResource
             'is_active' => $this->is_active,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            'company' => $this->whenLoaded('company', fn () => [
+                'id' => $this->company->id,
+                'name' => $this->company->name,
+                'tax_id' => $this->company->tax_id,
+            ]),
         ];
     }
 }

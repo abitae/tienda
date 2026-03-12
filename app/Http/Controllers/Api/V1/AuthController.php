@@ -18,18 +18,10 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        try {
-            $result = $this->authService->login(
-                $request->validated('email'),
-                $request->validated('password')
-            );
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return ApiResponse::error(
-                $e->getMessage(),
-                $e->errors(),
-                422
-            );
-        }
+        $result = $this->authService->login(
+            $request->validated('email'),
+            $request->validated('password')
+        );
 
         return ApiResponse::success([
             'token' => $result['token'],
