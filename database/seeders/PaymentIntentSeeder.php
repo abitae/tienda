@@ -19,33 +19,52 @@ class PaymentIntentSeeder extends Seeder
             return;
         }
 
-        $branch = Branch::where('company_id', $company->id)->where('code', 'MAIN')->first();
-        $branchGateway = $branch
-            ? BranchPaymentGateway::where('company_id', $company->id)->where('branch_id', $branch->id)->where('is_default', true)->first()
-            : null;
+        $orders = Order::where('company_id', $company->id)
+            ->where('payment_status', Order::PAYMENT_STATUS_PAID)
+            ->where('payment_method', 'online_gateway')
+            ->get();
 
-        if (! $branch || ! $branchGateway) {
-            return;
-        }
+        foreach ($orders as $order) {
+            if ($order->paymentIntents()->count() > 0) {
+                continue;
+            }
 
-        $orderPaid = Order::where('company_id', $company->id)->where('order_number', 'ORD-00001')->first();
-        if ($orderPaid && $orderPaid->paymentIntents()->count() === 0) {
+            $branch = Branch::find($order->branch_id);
+            if (! $branch) {
+                continue;
+            }
+
+            $branchGateway = BranchPaymentGateway::where('company_id', $company->id)
+                ->where('branch_id', $branch->id)
+                ->where('is_default', true)
+                ->first();
+
+            if (! $branchGateway) {
+                $branchGateway = BranchPaymentGateway::where('company_id', $company->id)
+                    ->where('branch_id', $branch->id)
+                    ->first();
+            }
+
+            if (! $branchGateway) {
+                continue;
+            }
+
             PaymentIntent::create([
                 'company_id' => $company->id,
                 'branch_id' => $branch->id,
-                'order_id' => $orderPaid->id,
+                'order_id' => $order->id,
                 'payment_gateway_id' => $branchGateway->payment_gateway_id,
                 'company_payment_gateway_id' => $branchGateway->company_payment_gateway_id,
                 'branch_payment_gateway_id' => $branchGateway->id,
-                'provider_reference' => 'pi_demo_' . $orderPaid->id,
-                'provider_payment_id' => 'pay_demo_' . $orderPaid->id,
+                'provider_reference' => 'pi_seed_' . $order->id . '_' . uniqid(),
+                'provider_payment_id' => 'pay_seed_' . $order->id,
                 'payment_method' => 'card',
                 'currency' => 'PEN',
-                'amount' => $orderPaid->total,
+                'amount' => $order->total,
                 'status' => PaymentIntentStatus::APPROVED,
-                'request_payload' => ['order_id' => $orderPaid->id],
+                'request_payload' => ['order_id' => $order->id],
                 'response_payload' => ['status' => 'approved'],
-                'paid_at' => $orderPaid->paid_at,
+                'paid_at' => $order->paid_at,
             ]);
         }
     }

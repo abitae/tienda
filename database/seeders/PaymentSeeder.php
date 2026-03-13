@@ -17,39 +17,38 @@ class PaymentSeeder extends Seeder
             return;
         }
 
-        $orderPaid = Order::where('company_id', $company->id)->where('order_number', 'ORD-00001')->first();
-        if (! $orderPaid || $orderPaid->payments()->count() > 0) {
-            return;
-        }
+        $orders = Order::where('company_id', $company->id)
+            ->whereIn('payment_status', [Order::PAYMENT_STATUS_PAID, Order::PAYMENT_STATUS_PARTIALLY_PAID])
+            ->get();
 
-        $intent = PaymentIntent::where('company_id', $company->id)->where('order_id', $orderPaid->id)->first();
+        foreach ($orders as $order) {
+            if ($order->payments()->count() > 0) {
+                continue;
+            }
 
-        Payment::create([
-            'company_id' => $company->id,
-            'order_id' => $orderPaid->id,
-            'payment_intent_id' => $intent?->id,
-            'payment_gateway_id' => $intent?->payment_gateway_id,
-            'amount' => $orderPaid->total,
-            'method' => Payment::METHOD_ONLINE_GATEWAY,
-            'status' => Payment::STATUS_APPROVED,
-            'reference' => 'ref_ord_' . $orderPaid->id,
-            'transaction_id' => 'txn_demo_' . $orderPaid->id,
-            'paid_at' => $orderPaid->paid_at,
-        ]);
+            $intent = PaymentIntent::where('order_id', $order->id)->first();
+            $method = $order->payment_method === 'online_gateway'
+                ? Payment::METHOD_ONLINE_GATEWAY
+                : ($order->payment_method === 'card' ? Payment::METHOD_CARD : Payment::METHOD_CASH);
 
-        $orderCash = Order::where('company_id', $company->id)->where('order_number', 'ORD-00003')->first();
-        if ($orderCash && $orderCash->payments()->count() === 0) {
+            if ($order->payment_method === 'yape') {
+                $method = Payment::METHOD_YAPE;
+            }
+            if ($order->payment_method === 'plin') {
+                $method = Payment::METHOD_PLIN;
+            }
+
             Payment::create([
                 'company_id' => $company->id,
-                'order_id' => $orderCash->id,
-                'payment_intent_id' => null,
-                'payment_gateway_id' => null,
-                'amount' => $orderCash->total,
-                'method' => Payment::METHOD_CASH,
+                'order_id' => $order->id,
+                'payment_intent_id' => $intent?->id,
+                'payment_gateway_id' => $intent?->payment_gateway_id,
+                'amount' => $order->total,
+                'method' => $method,
                 'status' => Payment::STATUS_APPROVED,
-                'reference' => 'EFECTIVO-' . $orderCash->order_number,
-                'transaction_id' => null,
-                'paid_at' => $orderCash->paid_at,
+                'reference' => 'ref_ord_' . $order->order_number,
+                'transaction_id' => $intent ? ('txn_' . $intent->id) : ('EFECTIVO-' . $order->order_number),
+                'paid_at' => $order->paid_at,
             ]);
         }
     }

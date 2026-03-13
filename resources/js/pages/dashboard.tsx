@@ -1,7 +1,15 @@
+"use client";
+
 import { Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -24,6 +32,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const salesChartConfig = {
+    views: {
+        label: 'Ventas',
+    },
     ventas: {
         label: 'Ventas',
         color: 'var(--chart-1)',
@@ -178,17 +189,22 @@ export default function Dashboard() {
                 )}
 
                 <div className="grid gap-4 md:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">Ventas por sucursal</CardTitle>
+                    <Card className="py-4 sm:py-0">
+                        <CardHeader className="flex flex-col items-stretch border-b p-0 sm:flex-row">
+                            <div className="flex flex-1 flex-col justify-center gap-1 px-6 pb-3 sm:pb-0">
+                                <CardTitle className="text-base">Ventas por sucursal</CardTitle>
+                                <CardDescription>
+                                    Total de ventas por sucursal
+                                </CardDescription>
+                            </div>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="px-2 sm:p-6">
                             {(summary?.sales_by_branch ?? []).length === 0 ? (
                                 <p className="text-sm text-muted-foreground">Sin datos</p>
                             ) : (
                                 <ChartContainer
                                     config={salesByBranchChartConfig}
-                                    className="min-h-[220px] w-full"
+                                    className="aspect-auto h-[250px] w-full"
                                 >
                                     <BarChart
                                         accessibilityLayer
@@ -198,12 +214,19 @@ export default function Dashboard() {
                                             pedidos: b.total_orders,
                                         }))}
                                         layout="vertical"
-                                        margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
+                                        margin={{ left: 12, right: 12 }}
                                     >
                                         <CartesianGrid horizontal={false} strokeDasharray="3 3" className="stroke-muted" />
                                         <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={(v) => formatCurrency(v)} width={80} />
-                                        <YAxis type="category" dataKey="sucursal" tickLine={false} axisLine={false} width={100} tickFormatter={(v) => (v.length > 12 ? `${v.slice(0, 12)}…` : v)} />
-                                        <ChartTooltip content={<ChartTooltipContent />} />
+                                        <YAxis type="category" dataKey="sucursal" tickLine={false} axisLine={false} width={100} tickFormatter={(v) => (v.length > 12 ? `${v.slice(0, 12)}…` : v)} tickMargin={8} minTickGap={32} />
+                                        <ChartTooltip
+                                            content={
+                                                <ChartTooltipContent
+                                                    className="w-[150px]"
+                                                    formatter={(value) => formatCurrency(Number(value))}
+                                                />
+                                            }
+                                        />
                                         <Bar dataKey="ventas" fill="var(--color-ventas)" radius={4} />
                                     </BarChart>
                                 </ChartContainer>
@@ -296,28 +319,76 @@ export default function Dashboard() {
                         .sort(([a], [b]) => a.localeCompare(b))
                         .slice(-14)
                         .map(([date, total]) => ({ date, ventas: total }));
+                    const totalVentas = chartData.reduce((acc, curr) => acc + curr.ventas, 0);
                     return (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-base">Ventas por día</CardTitle>
+                        <Card className="py-4 sm:py-0">
+                            <CardHeader className="flex flex-col items-stretch border-b p-0 sm:flex-row">
+                                <div className="flex flex-1 flex-col justify-center gap-1 px-6 pb-3 sm:pb-0">
+                                    <CardTitle className="text-base">Ventas por día</CardTitle>
+                                    <CardDescription>
+                                        Ventas diarias en el período seleccionado
+                                    </CardDescription>
+                                </div>
+                                <div className="flex">
+                                    <div className="flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left sm:border-t-0 sm:border-l sm:px-8 sm:py-6">
+                                        <span className="text-xs text-muted-foreground">
+                                            {salesChartConfig.ventas.label}
+                                        </span>
+                                        <span className="text-lg leading-none font-bold sm:text-3xl">
+                                            {formatCurrency(totalVentas)}
+                                        </span>
+                                    </div>
+                                </div>
                             </CardHeader>
-                            <CardContent>
-                                <ChartContainer config={salesChartConfig} className="min-h-[220px] w-full">
-                                    <BarChart accessibilityLayer data={chartData} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-                                        <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-muted" />
+                            <CardContent className="px-2 sm:p-6">
+                                <ChartContainer
+                                    config={salesChartConfig}
+                                    className="aspect-auto h-[250px] w-full"
+                                >
+                                    <LineChart
+                                        accessibilityLayer
+                                        data={chartData}
+                                        margin={{ left: 12, right: 12 }}
+                                    >
+                                        <CartesianGrid vertical={false} />
                                         <XAxis
                                             dataKey="date"
                                             tickLine={false}
-                                            tickMargin={10}
                                             axisLine={false}
+                                            tickMargin={8}
+                                            minTickGap={32}
                                             tickFormatter={(value) => {
-                                                const d = value.split('-');
-                                                return d.length >= 3 ? `${d[2]}/${d[1]}` : value;
+                                                const date = new Date(value);
+                                                return date.toLocaleDateString('es-PE', {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                });
                                             }}
                                         />
-                                        <ChartTooltip content={<ChartTooltipContent />} />
-                                        <Bar dataKey="ventas" fill="var(--color-ventas)" radius={4} />
-                                    </BarChart>
+                                        <ChartTooltip
+                                            content={
+                                                <ChartTooltipContent
+                                                    className="w-[150px]"
+                                                    nameKey="views"
+                                                    labelFormatter={(value) =>
+                                                        new Date(value).toLocaleDateString('es-PE', {
+                                                            month: 'short',
+                                                            day: 'numeric',
+                                                            year: 'numeric',
+                                                        })
+                                                    }
+                                                    formatter={(value) => formatCurrency(Number(value))}
+                                                />
+                                            }
+                                        />
+                                        <Line
+                                            dataKey="ventas"
+                                            type="monotone"
+                                            stroke="var(--color-ventas)"
+                                            strokeWidth={2}
+                                            dot={false}
+                                        />
+                                    </LineChart>
                                 </ChartContainer>
                             </CardContent>
                         </Card>
