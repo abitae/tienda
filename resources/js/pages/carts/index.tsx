@@ -1,14 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchCurrentCart } from '@/services/cart.service';
-import type { Cart } from '@/types/entities';
+import { Skeleton } from '@/components/ui/skeleton';
 import AppLayout from '@/layouts/app-layout';
+import { fetchCurrentCart } from '@/services/cart.service';
 import type { BreadcrumbItem } from '@/types';
+import type { Cart } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Carritos', href: '/carts' }];
 
@@ -22,12 +22,21 @@ export default function CartsIndex() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        setLoading(true);
-        setError(null);
-        fetchCurrentCart()
-            .then((c) => setCart(c))
-            .catch(() => setError('No se pudo cargar el carrito'))
-            .finally(() => setLoading(false));
+        const loadCart = async () => {
+            setLoading(true);
+            setError(null);
+
+            try {
+                const currentCart = await fetchCurrentCart();
+                setCart(currentCart);
+            } catch {
+                setError('No se pudo cargar el carrito');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        void loadCart();
     }, []);
 
     const itemCount = cart?.items?.length ?? 0;

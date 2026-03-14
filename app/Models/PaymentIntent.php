@@ -26,6 +26,11 @@ class PaymentIntent extends Model
         'currency',
         'amount',
         'status',
+        'provider_event',
+        'provider_status',
+        'decline_code',
+        'merchant_message',
+        'user_message',
         'request_payload',
         'response_payload',
         'idempotency_key',
@@ -33,6 +38,7 @@ class PaymentIntent extends Model
         'paid_at',
         'failed_at',
         'cancelled_at',
+        'last_webhook_at',
     ];
 
     protected function casts(): array
@@ -45,6 +51,7 @@ class PaymentIntent extends Model
             'paid_at' => 'datetime',
             'failed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'last_webhook_at' => 'datetime',
         ];
     }
 

@@ -1,17 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { MapPin, MoreHorizontal, Pencil, Check, Power, PowerOff } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useCallback, useEffect, useState } from 'react';
+import { PaymentGatewayBadge, DefaultGatewayIndicator } from '@/components/payment-gateways';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,21 +12,34 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { toastSuccess, toastError } from '@/lib/toast';
 import { fetchBranchPaymentGateways, setDefaultBranchPaymentGateway, toggleEnabledBranchPaymentGateway } from '@/services/branch-payment-gateway.service';
 import { fetchBranches } from '@/services/branch.service';
-import type { BranchPaymentGateway, Branch } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
-import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
-import { PaymentGatewayBadge, DefaultGatewayIndicator } from '@/components/payment-gateways';
-import { toastSuccess, toastError } from '@/lib/toast';
+import type { PaginatedResponse } from '@/types/api';
+import type { BranchPaymentGateway, Branch } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Config. pasarelas por sucursal', href: '/branch-payment-gateways' }];
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+return '—';
+}
+
     return new Date(value).toLocaleDateString('es-PE');
 }
 
@@ -57,9 +60,14 @@ export default function BranchPaymentGatewaysIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const params: Record<string, unknown> = { page, per_page: 15 };
-            if (filterBranchId && filterBranchId !== 'all') params.branch_id = Number(filterBranchId);
+
+            if (filterBranchId && filterBranchId !== 'all') {
+params.branch_id = Number(filterBranchId);
+}
+
             const data = await fetchBranchPaymentGateways(params as { page: number; per_page: number; branch_id?: number });
             setResult(data);
         } catch (e) {
@@ -80,6 +88,7 @@ export default function BranchPaymentGatewaysIndex() {
     const handleSetDefault = async (id: number) => {
         setConfirmDefaultId(null);
         setActioningId(id);
+
         try {
             await setDefaultBranchPaymentGateway(id);
             toastSuccess('Configuración marcada como predeterminada');
@@ -93,6 +102,7 @@ export default function BranchPaymentGatewaysIndex() {
 
     const handleToggle = async (bpg: BranchPaymentGateway) => {
         setActioningId(bpg.id);
+
         try {
             await toggleEnabledBranchPaymentGateway(bpg.id);
             toastSuccess(bpg.is_enabled ? 'Configuración deshabilitada' : 'Configuración habilitada');

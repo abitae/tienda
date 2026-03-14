@@ -4,22 +4,26 @@ namespace App\Services\Payments;
 
 use App\Exceptions\NoPaymentGatewayResolvedException;
 use App\Models\Order;
+use App\Models\BranchPaymentGateway;
 use App\Models\CompanyPaymentGateway;
 
 class PaymentGatewayResolver
 {
-    public function resolveForOrder(Order $order): CompanyPaymentGateway
+    public function resolveForOrder(Order $order): ResolvedPaymentConfig
     {
         if ($order->branch_id) {
-            $branchGateway = \App\Models\BranchPaymentGateway::query()
+            $branchGateway = BranchPaymentGateway::query()
                 ->where('branch_id', $order->branch_id)
                 ->where('company_id', $order->company_id)
                 ->enabled()
                 ->default()
-                ->with('companyPaymentGateway')
+                ->with(['companyPaymentGateway.paymentGateway'])
                 ->first();
             if ($branchGateway && $branchGateway->companyPaymentGateway) {
-                return $branchGateway->companyPaymentGateway;
+                return new ResolvedPaymentConfig(
+                    $branchGateway->companyPaymentGateway,
+                    $branchGateway->id,
+                );
             }
         }
 
@@ -27,9 +31,10 @@ class PaymentGatewayResolver
             ->where('company_id', $order->company_id)
             ->enabled()
             ->default()
+            ->with('paymentGateway')
             ->first();
         if ($companyGateway) {
-            return $companyGateway;
+            return new ResolvedPaymentConfig($companyGateway, null);
         }
 
         throw new NoPaymentGatewayResolvedException();

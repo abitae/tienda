@@ -16,5 +16,6 @@ interface WebhookStatusBadgeProps {
 export function WebhookStatusBadge({ status, className }: WebhookStatusBadgeProps) {
     const variant = STATUS_VARIANT[status?.toLowerCase() ?? ''] ?? 'secondary';
     const label = status ? String(status).charAt(0).toUpperCase() + String(status).slice(1).toLowerCase() : '—';
+
     return <Badge variant={variant} className={cn(className)}>{label}</Badge>;
 }

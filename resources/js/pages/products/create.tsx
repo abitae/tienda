@@ -1,16 +1,13 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
 import {
     Select,
     SelectContent,
@@ -18,12 +15,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { createProduct, type ProductFormData } from '@/services/product.service';
-import { fetchCategories } from '@/services/category.service';
-import { fetchTags } from '@/services/tag.service';
-import { fetchCompanies } from '@/services/company.service';
-import type { Category, Tag, Company } from '@/types/entities';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
 import { toastSuccess, toastError } from '@/lib/toast';
+import { fetchBrands } from '@/services/brand.service';
+import { fetchCategories } from '@/services/category.service';
+import { fetchCompanies } from '@/services/company.service';
+import { uploadMedia } from '@/services/media-upload.service';
+import { createProduct  } from '@/services/product.service';
+import type {ProductFormData} from '@/services/product.service';
+import { fetchTags } from '@/services/tag.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Brand, Category, Tag, Company } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Productos', href: '/products' },
@@ -38,6 +41,7 @@ const productSchema = z.object({
     short_description: z.string().max(500).optional().or(z.literal('')),
     description: z.string().optional().or(z.literal('')),
     barcode: z.string().max(100).optional().or(z.literal('')),
+    brand_id: z.number().nullable().optional(),
     brand: z.string().max(255).optional().or(z.literal('')),
     price: z.coerce.number().min(0, 'Precio debe ser mayor o igual a 0'),
     sale_price: z.coerce.number().min(0).optional().nullable().or(z.literal('')),
@@ -52,11 +56,16 @@ const productSchema = z.object({
     tag_ids: z.array(z.number()).optional(),
 });
 
-type ProductFormValues = z.infer<typeof productSchema>;
+type ProductFormInput = z.input<typeof productSchema>;
+type ProductFormValues = z.output<typeof productSchema>;
 
 function toNum(v: unknown): number | null {
-    if (v === '' || v === undefined || v === null) return null;
+    if (v === '' || v === undefined || v === null) {
+return null;
+}
+
     const n = Number(v);
+
     return Number.isFinite(n) ? n : null;
 }
 
@@ -65,8 +74,11 @@ export default function ProductsCreate() {
     const authUser = props.auth?.user;
     const isSuperAdmin = authUser?.company_id == null;
     const [companies, setCompanies] = useState<Company[]>([]);
+    const [brands, setBrands] = useState<Brand[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
+    const [imagesText, setImagesText] = useState('[\n  {\n    "image_path": "",\n    "alt_text": "",\n    "sort_order": 0,\n    "is_main": true\n  }\n]');
+    const [uploadingImages, setUploadingImages] = useState(false);
 
     const {
         register,
@@ -74,7 +86,7 @@ export default function ProductsCreate() {
         handleSubmit,
         setValue,
         formState: { errors, isSubmitting },
-    } = useForm<ProductFormValues>({
+    } = useForm<ProductFormInput, undefined, ProductFormValues>({
         resolver: zodResolver(productSchema),
         defaultValues: {
             company_id: authUser?.company_id ?? 0,
@@ -84,6 +96,7 @@ export default function ProductsCreate() {
             short_description: '',
             description: '',
             barcode: '',
+            brand_id: null,
             brand: '',
             price: 0,
             sale_price: null,
@@ -103,20 +116,29 @@ export default function ProductsCreate() {
         const load = async () => {
             try {
                 const catRes = await fetchCategories({ per_page: 500 });
-                const list = Array.isArray(catRes) ? catRes : (catRes as { data?: Category[] }).data ?? [];
+                const list = Array.isArray(catRes) ? catRes : catRes.data;
                 setCategories(list);
             } catch {
                 toastError('Error al cargar categorías');
             }
+
+            try {
+                const brandRes = await fetchBrands({ per_page: 500, active_only: true });
+                setBrands(brandRes.data);
+            } catch {
+                toastError('Error al cargar marcas');
+            }
+
             try {
                 const tagList = await fetchTags({ per_page: 500 });
                 setTags(Array.isArray(tagList) ? tagList : []);
             } catch {
                 toastError('Error al cargar etiquetas');
             }
+
             if (isSuperAdmin) {
                 fetchCompanies({ per_page: 500 })
-                    .then((res) => setCompanies(res.data ?? []))
+                    .then((res) => setCompanies(res.data))
                     .catch(() => toastError('Error al cargar empresas'));
             } else if (authUser?.company_id) {
                 setValue('company_id', authUser.company_id);
@@ -125,6 +147,36 @@ export default function ProductsCreate() {
         load();
     }, [isSuperAdmin, authUser?.company_id, setValue]);
 
+    async function appendUploadedImages(files: FileList | null) {
+        if (!files || files.length === 0) {
+            return;
+        }
+
+        setUploadingImages(true);
+
+        try {
+            const current = JSON.parse(imagesText) as Array<{ image_path?: string; alt_text?: string; sort_order?: number; is_main?: boolean }>;
+            const uploaded = [];
+
+            for (const file of Array.from(files)) {
+                const media = await uploadMedia(file, 'products');
+                uploaded.push({
+                    image_path: media.path,
+                    alt_text: file.name,
+                    sort_order: current.length + uploaded.length,
+                    is_main: current.length === 0 && uploaded.length === 0,
+                });
+            }
+
+            setImagesText(JSON.stringify([...current, ...uploaded], null, 2));
+            toastSuccess('Imagenes subidas correctamente.');
+        } catch (error) {
+            toastError(error instanceof Error ? error.message : 'No se pudieron subir las imagenes');
+        } finally {
+            setUploadingImages(false);
+        }
+    }
+
     async function onSubmit(values: ProductFormValues) {
         try {
             const payload: ProductFormData = {
@@ -132,6 +184,7 @@ export default function ProductsCreate() {
                 sku: values.sku,
                 price: values.price,
                 category_id: values.category_id ?? null,
+                brand_id: values.brand_id ?? null,
                 short_description: values.short_description || undefined,
                 description: values.description || undefined,
                 barcode: values.barcode || undefined,
@@ -146,8 +199,13 @@ export default function ProductsCreate() {
                 allow_backorders: values.allow_backorders ?? false,
                 requires_shipping: values.requires_shipping ?? true,
                 tag_ids: values.tag_ids?.length ? values.tag_ids : undefined,
+                images: JSON.parse(imagesText).filter((item: { image_path?: string }) => item.image_path),
             };
-            if (isSuperAdmin && values.company_id) payload.company_id = values.company_id;
+
+            if (isSuperAdmin && values.company_id) {
+payload.company_id = values.company_id;
+}
+
             const product = await createProduct(payload);
             toastSuccess('Producto creado correctamente.');
             router.visit(`/products/${product.id}`, { preserveScroll: true });
@@ -238,9 +296,34 @@ export default function ProductsCreate() {
                                     <Input id="barcode" {...register('barcode')} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="brand">Marca</Label>
-                                    <Input id="brand" {...register('brand')} />
+                                    <Label>Marca</Label>
+                                    <Controller
+                                        name="brand_id"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <Select
+                                                value={field.value != null ? String(field.value) : 'none'}
+                                                onValueChange={(value) => field.onChange(value === 'none' ? null : Number(value))}
+                                            >
+                                                <SelectTrigger><SelectValue placeholder="Seleccione marca" /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">Sin marca asignada</SelectItem>
+                                                    {brands.map((brand) => (
+                                                        <SelectItem key={brand.id} value={String(brand.id)}>{brand.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        )}
+                                    />
                                 </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="images_json">Galeria de imagenes (JSON)</Label>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <Input id="images_upload" type="file" accept="image/*" multiple onChange={(event) => void appendUploadedImages(event.target.files)} />
+                                    {uploadingImages ? <span className="text-sm text-slate-500">Subiendo imagenes...</span> : null}
+                                </div>
+                                <Textarea id="images_json" rows={8} value={imagesText} onChange={(event) => setImagesText(event.target.value)} />
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="space-y-2">
@@ -346,8 +429,12 @@ export default function ProductsCreate() {
                                                                 checked={field.value?.includes(tag.id)}
                                                                 onCheckedChange={(checked) => {
                                                                     const prev = field.value ?? [];
-                                                                    if (checked) field.onChange([...prev, tag.id]);
-                                                                    else field.onChange(prev.filter((id) => id !== tag.id));
+
+                                                                    if (checked) {
+field.onChange([...prev, tag.id]);
+} else {
+field.onChange(prev.filter((id) => id !== tag.id));
+}
                                                                 }}
                                                             />
                                                             <Label htmlFor={`tag-${tag.id}`} className="text-sm font-normal">{tag.name}</Label>

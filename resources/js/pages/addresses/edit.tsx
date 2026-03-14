@@ -1,23 +1,24 @@
-import { Head, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchAddress, updateAddress, type AddressFormData } from '@/services/address.service';
-import { fetchCustomers } from '@/services/customer.service';
-import { fetchCompanies } from '@/services/company.service';
-import type { Customer, Company } from '@/types/entities';
-import { useRouteId } from '@/lib/use-route-id';
+import AppLayout from '@/layouts/app-layout';
 import { toastSuccess, toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchAddress, updateAddress  } from '@/services/address.service';
+import type {AddressFormData} from '@/services/address.service';
+import { fetchCompanies } from '@/services/company.service';
+import { fetchCustomers } from '@/services/customer.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Customer, Company } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Direcciones', href: '/addresses' },
@@ -57,7 +58,6 @@ export default function AddressesEdit() {
         control,
         handleSubmit,
         reset,
-        setValue,
         formState: { errors, isSubmitting },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
@@ -81,9 +81,9 @@ export default function AddressesEdit() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         Promise.all([
             fetchAddress(id),
             fetchCustomers({ per_page: 500 }),
@@ -116,7 +116,10 @@ export default function AddressesEdit() {
     }, [id, isSuperAdmin, reset]);
 
     async function onSubmit(values: FormValues) {
-        if (!id) return;
+        if (!id) {
+return;
+}
+
         try {
             const payload: Partial<AddressFormData> = {
                 type: values.type,
@@ -133,7 +136,11 @@ export default function AddressesEdit() {
                 is_default: values.is_default ?? false,
                 customer_id: values.customer_id ?? undefined,
             };
-            if (isSuperAdmin && values.company_id) payload.company_id = values.company_id;
+
+            if (isSuperAdmin && values.company_id) {
+payload.company_id = values.company_id;
+}
+
             await updateAddress(id, payload);
             toastSuccess('Dirección actualizada.');
             router.visit(`/addresses/${id}`, { preserveScroll: true });

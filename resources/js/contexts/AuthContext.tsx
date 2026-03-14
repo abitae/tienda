@@ -1,8 +1,8 @@
+import { router } from '@inertiajs/react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getStoredToken, setApiOnUnauthorized } from '@/lib/api';
 import { fetchMe, fetchSessionToken, logoutApi } from '@/services/auth.service';
 import type { AuthUser } from '@/types/entities';
-import { router } from '@inertiajs/react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 type AuthContextValue = {
     user: AuthUser | null;
@@ -44,13 +44,17 @@ export function AuthProvider({
         const token = getStoredToken();
 
         const setLoadingFalse = () => {
-            if (!cancelled) setLoading(false);
+            if (!cancelled) {
+setLoading(false);
+}
         };
 
         if (token && !user) {
             fetchMe()
                 .then((me) => {
-                    if (!cancelled) setUser(me ?? null);
+                    if (!cancelled) {
+setUser(me ?? null);
+}
                 })
                 .catch(() => {})
                 .finally(setLoadingFalse);
@@ -58,7 +62,9 @@ export function AuthProvider({
             sessionTokenFetched.current = true;
             fetchSessionToken()
                 .then((session) => {
-                    if (!cancelled && session?.user) setUser(session.user);
+                    if (!cancelled && session?.user) {
+setUser(session.user);
+}
                 })
                 .catch(() => {})
                 .finally(setLoadingFalse);
@@ -90,9 +96,11 @@ export function AuthProvider({
 
 export function useAuth(): AuthContextValue {
     const ctx = useContext(AuthContext);
+
     if (!ctx) {
         throw new Error('useAuth must be used within AuthProvider');
     }
+
     return ctx;
 }
 

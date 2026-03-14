@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -7,11 +8,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { createRefund } from '@/services/payment.service';
 import { toastSuccess, toastError } from '@/lib/toast';
+import { createRefund } from '@/services/payment.service';
 import type { Payment } from '@/types/entities';
 
 function formatCurrency(value: string): string {
@@ -35,11 +35,15 @@ export function RefundCreateDialog({ payment, open, onOpenChange, onSuccess }: R
         e.preventDefault();
         setError(null);
         const value = amount.trim() ? parseFloat(amount) : null;
+
         if (value != null && (Number.isNaN(value) || value <= 0 || value > maxAmount)) {
             setError(`El monto debe estar entre 0.01 y ${maxAmount.toFixed(2)}`);
+
             return;
         }
+
         setSubmitting(true);
+
         try {
             await createRefund(payment.id, value != null ? { amount: value } : undefined);
             toastSuccess('Reembolso creado correctamente');

@@ -16,6 +16,7 @@ class UpdateBranchRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'code' => ['nullable', 'string', 'max:50'],
+            'sunat_establishment_code' => ['nullable', 'string', 'max:10'],
             'address' => ['nullable', 'string'],
             'phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email'],

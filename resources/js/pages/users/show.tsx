@@ -1,15 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { User } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchUser } from '@/services/user.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchUser } from '@/services/user.service';
 import type { BreadcrumbItem } from '@/types';
 
 export default function UsersShow() {
@@ -19,9 +18,9 @@ export default function UsersShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchUser(id)
             .then(setUser)
             .catch(() => toastError('No se pudo cargar el usuario'))
@@ -133,3 +132,4 @@ export default function UsersShow() {
         </AppLayout>
     );
 }
+

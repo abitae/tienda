@@ -1,29 +1,34 @@
 import { Link } from '@inertiajs/react';
 import {
-    LayoutGrid,
+    AlertTriangle,
+    BarChart3,
+    Blocks,
     Building2,
-    MapPin,
-    Users,
-    Tags,
-    FolderTree,
-    Package,
-    Warehouse,
-    History,
-    UserCircle,
-    MapPinned,
-    ShoppingCart,
+    ChevronDown,
     ClipboardList,
     CreditCard,
-    TicketPercent,
-    BarChart3,
-    Settings,
-    Wallet,
+    FolderTree,
+    History,
+    LayoutGrid,
+    MapPin,
+    MapPinned,
+    Package,
+    Palette,
     Receipt,
+    Settings,
+    ShoppingCart,
+    Tags,
+    TicketPercent,
+    Truck,
+    UserCircle,
+    Users,
+    Wallet,
+    Warehouse,
     Webhook,
-    ChevronDown,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
     Sidebar,
     SidebarContent,
@@ -35,79 +40,114 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarMenuSub,
+    SidebarMenuSubButton,
+    SidebarMenuSubItem,
     SidebarRail,
 } from '@/components/ui/sidebar';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { dashboard } from '@/routes';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+type NavModule = {
+    title: string;
+    icon: NonNullable<NavItem['icon']>;
+    items: NavItem[];
+};
+
+const overviewItems: NavItem[] = [
     { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
 ];
 
-const catalogNavItems: NavItem[] = [
-    { title: 'Categorías', href: '/categories', icon: FolderTree },
-    { title: 'Tags', href: '/tags', icon: Tags },
-    { title: 'Productos', href: '/products', icon: Package },
+const modules: NavModule[] = [
+    {
+        title: 'Administracion',
+        icon: Building2,
+        items: [
+            { title: 'Empresas', href: '/companies', icon: Building2 },
+            { title: 'Sucursales', href: '/branches', icon: MapPin },
+            { title: 'Usuarios', href: '/users', icon: Users },
+            { title: 'Configuracion', href: '/settings', icon: Settings },
+        ],
+    },
+    {
+        title: 'Catalogo',
+        icon: Blocks,
+        items: [
+            { title: 'Categorias', href: '/categories', icon: FolderTree },
+            { title: 'Marcas', href: '/brands', icon: Palette },
+            { title: 'Tags', href: '/tags', icon: Tags },
+            { title: 'Productos', href: '/products', icon: Package },
+        ],
+    },
+    {
+        title: 'Inventario',
+        icon: Warehouse,
+        items: [
+            { title: 'Stock por sucursal', href: '/product-stocks', icon: Warehouse },
+            { title: 'Movimientos', href: '/stock-movements', icon: History },
+        ],
+    },
+    {
+        title: 'Comercial',
+        icon: ClipboardList,
+        items: [
+            { title: 'Clientes', href: '/customers', icon: UserCircle },
+            { title: 'Direcciones', href: '/addresses', icon: MapPinned },
+            { title: 'Carritos', href: '/carts', icon: ShoppingCart },
+            { title: 'Pedidos', href: '/orders', icon: ClipboardList },
+            { title: 'Facturacion', href: '/electronic-documents', icon: Receipt },
+            { title: 'Guias remision', href: '/shipment-guides', icon: Truck },
+            { title: 'Pagos', href: '/payments', icon: CreditCard },
+            { title: 'Cupones', href: '/coupons', icon: TicketPercent },
+        ],
+    },
+    {
+        title: 'Storefront',
+        icon: Palette,
+        items: [
+            { title: 'Banners', href: '/storefront/banners', icon: LayoutGrid },
+            { title: 'Floors', href: '/storefront/floors', icon: Blocks },
+            { title: 'Footer', href: '/storefront/footer', icon: Palette },
+            { title: 'Beneficios', href: '/storefront/benefits', icon: Palette },
+            { title: 'Configuracion visual', href: '/storefront/settings', icon: Settings },
+        ],
+    },
+    {
+        title: 'Pasarelas',
+        icon: Wallet,
+        items: [
+            { title: 'Catalogo pasarelas', href: '/payment-gateways', icon: Wallet },
+            { title: 'Config. empresa', href: '/company-payment-gateways', icon: Building2 },
+            { title: 'Config. sucursal', href: '/branch-payment-gateways', icon: MapPin },
+            { title: 'Intents de pago', href: '/payment-intents', icon: Receipt },
+            { title: 'Webhooks', href: '/payment-webhooks', icon: Webhook },
+        ],
+    },
+    {
+        title: 'Analitica',
+        icon: BarChart3,
+        items: [
+            { title: 'Ventas', href: '/reports/sales', icon: BarChart3 },
+            { title: 'Pedidos', href: '/reports/orders', icon: BarChart3 },
+            { title: 'Stock bajo', href: '/reports/stock-low', icon: AlertTriangle },
+            { title: 'Top productos', href: '/reports/top-products', icon: BarChart3 },
+            { title: 'Top clientes', href: '/reports/top-customers', icon: BarChart3 },
+            { title: 'Ventas por sucursal', href: '/reports/sales-by-branch', icon: BarChart3 },
+            { title: 'Registro de actividad', href: '/activity-logs', icon: History },
+        ],
+    },
 ];
 
-const inventoryNavItems: NavItem[] = [
-    { title: 'Stock por sucursal', href: '/product-stocks', icon: Warehouse },
-    { title: 'Movimientos', href: '/stock-movements', icon: History },
-];
-
-const salesNavItems: NavItem[] = [
-    { title: 'Clientes', href: '/customers', icon: UserCircle },
-    { title: 'Direcciones', href: '/addresses', icon: MapPinned },
-    { title: 'Carritos', href: '/carts', icon: ShoppingCart },
-    { title: 'Pedidos', href: '/orders', icon: ClipboardList },
-    { title: 'Pagos', href: '/payments', icon: CreditCard },
-    { title: 'Cupones', href: '/coupons', icon: TicketPercent },
-];
-
-const gatewaysNavItems: NavItem[] = [
-    { title: 'Catálogo pasarelas', href: '/payment-gateways', icon: Wallet },
-    { title: 'Config. empresa', href: '/company-payment-gateways', icon: Building2 },
-    { title: 'Config. sucursal', href: '/branch-payment-gateways', icon: MapPin },
-    { title: 'Intents de pago', href: '/payment-intents', icon: Receipt },
-    { title: 'Webhooks', href: '/payment-webhooks', icon: Webhook },
-];
-
-const reportsNavItems: NavItem[] = [
-    { title: 'Ventas', href: '/reports/sales', icon: BarChart3 },
-    { title: 'Pedidos', href: '/reports/orders', icon: BarChart3 },
-    { title: 'Stock bajo', href: '/reports/stock-low', icon: BarChart3 },
-    { title: 'Top productos', href: '/reports/top-products', icon: BarChart3 },
-    { title: 'Top clientes', href: '/reports/top-customers', icon: BarChart3 },
-    { title: 'Ventas por sucursal', href: '/reports/sales-by-branch', icon: BarChart3 },
-];
-
-const adminNavItems: NavItem[] = [
-    { title: 'Empresas', href: '/companies', icon: Building2 },
-    { title: 'Sucursales', href: '/branches', icon: MapPin },
-    { title: 'Usuarios', href: '/users', icon: Users },
-];
-
-const otherNavItems: NavItem[] = [
-    { title: 'Registro de actividad', href: '/activity-logs', icon: History },
-    { title: 'Configuración', href: '/settings', icon: Settings },
-];
-
-function NavGroup({
-    label,
-    items,
-}: {
-    label: string;
-    items: NavItem[];
-}) {
+function SidebarOverview() {
     const { isCurrentUrl } = useCurrentUrl();
+
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+            <SidebarGroupLabel>Inicio</SidebarGroupLabel>
             <SidebarGroupContent>
                 <SidebarMenu>
-                    {items.map((item) => (
+                    {overviewItems.map((item) => (
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
@@ -115,7 +155,7 @@ function NavGroup({
                                 tooltip={{ children: item.title }}
                             >
                                 <Link href={item.href} prefetch>
-                                    {item.icon && <item.icon />}
+                                    {item.icon ? <item.icon /> : null}
                                     <span>{item.title}</span>
                                 </Link>
                             </SidebarMenuButton>
@@ -127,47 +167,58 @@ function NavGroup({
     );
 }
 
-function NavGroupCollapsible({
-    label,
-    items,
-    defaultOpen = true,
-}: {
-    label: string;
-    items: NavItem[];
-    defaultOpen?: boolean;
-}) {
-    const { isCurrentUrl } = useCurrentUrl();
+function SidebarModules() {
+    const { currentUrl, isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
+
     return (
-        <Collapsible defaultOpen={defaultOpen} className="group/collapsible">
-            <SidebarGroup className="px-2 py-0">
-                <SidebarGroupLabel asChild>
-                    <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear hover:text-sidebar-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0 group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
-                        {label}
-                        <ChevronDown className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                    </CollapsibleTrigger>
-                </SidebarGroupLabel>
-                <CollapsibleContent>
-                    <SidebarGroupContent>
-                        <SidebarMenu>
-                            {items.map((item) => (
-                                <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={isCurrentUrl(item.href)}
-                                        tooltip={{ children: item.title }}
-                                    >
-                                        <Link href={item.href} prefetch>
-                                            {item.icon && <item.icon />}
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
+        <SidebarGroup className="px-2 py-0">
+            <SidebarGroupLabel>Modulos</SidebarGroupLabel>
+            <SidebarGroupContent>
+                <SidebarMenu>
+                    {modules.map((module) => {
+                        const isModuleActive = module.items.some((item) => isCurrentOrParentUrl(item.href));
+
+                        return (
+                            <Collapsible
+                                key={`${module.title}-${currentUrl}`}
+                                defaultOpen={isModuleActive}
+                                className="group/collapsible"
+                            >
+                                <SidebarMenuItem>
+                                    <CollapsibleTrigger asChild>
+                                        <SidebarMenuButton
+                                            isActive={isModuleActive}
+                                            tooltip={{ children: module.title }}
+                                        >
+                                            <module.icon />
+                                            <span>{module.title}</span>
+                                            <ChevronDown className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-180 group-data-[collapsible=icon]:hidden" />
+                                        </SidebarMenuButton>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                        <SidebarMenuSub>
+                                            {module.items.map((item) => (
+                                                <SidebarMenuSubItem key={item.title}>
+                                                    <SidebarMenuSubButton
+                                                        asChild
+                                                        isActive={isCurrentUrl(item.href)}
+                                                    >
+                                                        <Link href={item.href} prefetch>
+                                                            {item.icon ? <item.icon /> : null}
+                                                            <span>{item.title}</span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+                                            ))}
+                                        </SidebarMenuSub>
+                                    </CollapsibleContent>
                                 </SidebarMenuItem>
-                            ))}
-                        </SidebarMenu>
-                    </SidebarGroupContent>
-                </CollapsibleContent>
-            </SidebarGroup>
-        </Collapsible>
+                            </Collapsible>
+                        );
+                    })}
+                </SidebarMenu>
+            </SidebarGroupContent>
+        </SidebarGroup>
     );
 }
 
@@ -187,14 +238,8 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavGroup label="Inicio" items={mainNavItems} />
-                <NavGroup label="Catálogo" items={catalogNavItems} />
-                <NavGroup label="Inventario" items={inventoryNavItems} />
-                <NavGroup label="Ventas" items={salesNavItems} />
-                <NavGroupCollapsible label="Pasarelas de pago" items={gatewaysNavItems} />
-                <NavGroupCollapsible label="Reportes" items={reportsNavItems} />
-                <NavGroup label="Administración" items={adminNavItems} />
-                <NavGroup label="Otros" items={otherNavItems} />
+                <SidebarOverview />
+                <SidebarModules />
             </SidebarContent>
 
             <SidebarFooter>

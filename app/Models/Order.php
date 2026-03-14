@@ -14,6 +14,7 @@ class Order extends Model
     use BelongsToCompany, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
+    public const STATUS_PENDING_PAYMENT = 'pending_payment';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_PROCESSING = 'processing';
     public const STATUS_SHIPPED = 'shipped';
@@ -50,6 +51,7 @@ class Order extends Model
         'shipping_address_text',
         'billing_address_text',
         'payment_method',
+        'receipt_type',
         'ordered_at',
         'paid_at',
         'cancelled_at',
@@ -102,6 +104,21 @@ class Order extends Model
     public function paymentIntents(): HasMany
     {
         return $this->hasMany(PaymentIntent::class, 'order_id');
+    }
+
+    public function salesNote(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(SalesNote::class, 'order_id');
+    }
+
+    public function electronicDocuments(): HasMany
+    {
+        return $this->hasMany(ElectronicDocument::class, 'order_id');
+    }
+
+    public function shipmentGuides(): HasMany
+    {
+        return $this->hasMany(ShipmentGuide::class, 'order_id');
     }
 
     public function scopeForCompany(Builder $query, ?int $companyId): Builder

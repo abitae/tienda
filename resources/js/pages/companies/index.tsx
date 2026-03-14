@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
@@ -13,12 +14,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchCompanies } from '@/services/company.service';
-import type { Company } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchCompanies } from '@/services/company.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Company } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Empresas', href: '/companies' },
@@ -33,6 +33,7 @@ export default function CompaniesIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const data = await fetchCompanies({ page, per_page: 15 });
             setResult(data);

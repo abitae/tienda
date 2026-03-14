@@ -1,21 +1,22 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { createAddress, type AddressFormData } from '@/services/address.service';
-import { fetchCustomers } from '@/services/customer.service';
-import { fetchCompanies } from '@/services/company.service';
-import type { Customer, Company } from '@/types/entities';
+import AppLayout from '@/layouts/app-layout';
 import { toastSuccess, toastError } from '@/lib/toast';
+import { createAddress  } from '@/services/address.service';
+import type {AddressFormData} from '@/services/address.service';
+import { fetchCompanies } from '@/services/company.service';
+import { fetchCustomers } from '@/services/customer.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Customer, Company } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Direcciones', href: '/addresses' },
@@ -78,6 +79,7 @@ export default function AddressesCreate() {
         fetchCustomers({ per_page: 500 })
             .then((res) => setCustomers(res.data ?? []))
             .catch(() => toastError('Error al cargar clientes'));
+
         if (isSuperAdmin) {
             fetchCompanies({ per_page: 500 })
                 .then((res) => setCompanies(res.data ?? []))
@@ -105,7 +107,11 @@ export default function AddressesCreate() {
                 customer_id: values.customer_id ?? undefined,
                 user_id: values.customer_id == null && authUser?.id ? authUser.id : undefined,
             };
-            if (isSuperAdmin && values.company_id) payload.company_id = values.company_id;
+
+            if (isSuperAdmin && values.company_id) {
+payload.company_id = values.company_id;
+}
+
             const address = await createAddress(payload);
             toastSuccess('Dirección creada correctamente.');
             router.visit(`/addresses/${address.id}`, { preserveScroll: true });

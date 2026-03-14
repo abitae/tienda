@@ -36,7 +36,7 @@ class ProductController extends Controller
     public function show(Product $product): JsonResponse
     {
         $this->authorize('view', $product);
-        $product->load(['category', 'tags', 'images']);
+        $product->load(['category', 'brandEntity', 'tags', 'images']);
 
         return ApiResponse::success(new ProductDetailResource($product), 'OK', 200);
     }

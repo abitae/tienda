@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductStock;
 use App\Models\User;
@@ -16,6 +17,62 @@ class CartService
         private CouponService $couponService,
         private ActivityLogService $activityLogService
     ) {}
+
+    public function getOrCreateStorefrontCart(\App\Models\Company $company, string $sessionId, ?int $branchId = null, ?Customer $customer = null): Cart
+    {
+        $sessionCart = Cart::query()
+            ->where('company_id', $company->id)
+            ->where('status', Cart::STATUS_ACTIVE)
+            ->where('session_id', $sessionId)
+            ->with(['items.product.images', 'coupon'])
+            ->first();
+
+        $customerCart = null;
+        if ($customer) {
+            $customerCart = Cart::query()
+                ->where('company_id', $company->id)
+                ->where('status', Cart::STATUS_ACTIVE)
+                ->where('customer_id', $customer->id)
+                ->with(['items.product.images', 'coupon'])
+                ->first();
+        }
+
+        if ($sessionCart && $customerCart && $sessionCart->id !== $customerCart->id) {
+            $customerCart = $this->mergeStorefrontCarts($customerCart, $sessionCart);
+            $sessionCart = null;
+        }
+
+        $cart = $customerCart ?? $sessionCart;
+
+        if (! $cart) {
+            $cart = Cart::create([
+                'company_id' => $company->id,
+                'customer_id' => $customer?->id,
+                'branch_id' => $branchId,
+                'session_id' => $sessionId,
+                'status' => Cart::STATUS_ACTIVE,
+            ]);
+            $cart->load(['items.product.images', 'coupon']);
+        } else {
+            $updates = [];
+
+            if ($customer && $cart->customer_id !== $customer->id) {
+                $updates['customer_id'] = $customer->id;
+            }
+            if ($sessionId !== '' && $cart->session_id !== $sessionId) {
+                $updates['session_id'] = $sessionId;
+            }
+            if ($branchId !== null && $cart->branch_id !== $branchId) {
+                $updates['branch_id'] = $branchId;
+            }
+
+            if ($updates !== []) {
+                $cart->update($updates);
+            }
+        }
+
+        return $cart->fresh(['items.product.images', 'coupon']);
+    }
 
     public function getOrCreateCurrentCart(User $user, ?string $sessionId = null, ?int $branchId = null): Cart
     {
@@ -56,7 +113,7 @@ class CartService
         return $cart;
     }
 
-    public function addItem(Cart $cart, int $productId, int $quantity, User $user): Cart
+    public function addItem(Cart $cart, int $productId, int $quantity, ?User $user = null): Cart
     {
         $product = Product::query()
             ->where('id', $productId)
@@ -195,6 +252,10 @@ class CartService
 
     private function ensureStockAvailable(int $branchId, int $productId, int $quantity, Product $product): void
     {
+        if (! ($product->track_stock ?? false)) {
+            return;
+        }
+
         if ($product->allow_backorders ?? false) {
             return;
         }
@@ -207,5 +268,42 @@ class CartService
                 'quantity' => ['Insufficient stock for this product in the selected branch.'],
             ]);
         }
+    }
+
+    private function mergeStorefrontCarts(Cart $targetCart, Cart $sourceCart): Cart
+    {
+        return DB::transaction(function () use ($targetCart, $sourceCart) {
+            $sourceCart->loadMissing('items.product');
+            $targetCart->loadMissing('items.product');
+
+            foreach ($sourceCart->items as $item) {
+                $existingItem = $targetCart->items()->where('product_id', $item->product_id)->first();
+
+                if ($existingItem) {
+                    $this->updateItem($existingItem, $existingItem->quantity + $item->quantity);
+                    continue;
+                }
+
+                $targetCart->items()->create([
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'discount' => $item->discount,
+                    'tax' => $item->tax,
+                    'subtotal' => $item->subtotal,
+                    'total' => $item->total,
+                ]);
+            }
+
+            if (! $targetCart->coupon_id && $sourceCart->coupon_id) {
+                $targetCart->update(['coupon_id' => $sourceCart->coupon_id]);
+            }
+
+            $sourceCart->items()->delete();
+            $sourceCart->delete();
+            $this->recalculateCart($targetCart->fresh('items'));
+
+            return $targetCart->fresh(['items.product.images', 'coupon']);
+        });
     }
 }

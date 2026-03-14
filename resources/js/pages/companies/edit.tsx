@@ -1,32 +1,46 @@
-import { Head, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, Controller } from 'react-hook-form';
+import { Head } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {
+    ModuleCheckboxField,
+    ModuleField,
+} from '@/components/modules/module-fields';
+import {
+    ModuleForm,
+    ModuleFormActions,
+    ModuleFormSection,
+    ModulePageIntro,
+} from '@/components/modules/module-form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { fetchCompany, updateCompany, type CompanyFormData } from '@/services/company.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastSuccess, toastError } from '@/lib/toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+import { toastError, toastSuccess } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchCompany, updateCompany  } from '@/services/company.service';
+import type {CompanyFormData} from '@/services/company.service';
+import type { BreadcrumbItem } from '@/types';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Empresas', href: '/companies' },
+    { title: 'Editar', href: '#' },
+];
 
 const companySchema = z.object({
-    name: z.string().min(1, 'Nombre requerido').max(255),
-    legal_name: z.string().max(255).optional().or(z.literal('')),
-    tax_id: z.string().max(50).optional().or(z.literal('')),
-    email: z.string().email('Email inválido').optional().or(z.literal('')),
-    phone: z.string().max(50).optional().or(z.literal('')),
-    website: z.string().max(255).optional().or(z.literal('')),
-    currency: z.string().length(3).optional().or(z.literal('')),
-    timezone: z.string().max(50).optional().or(z.literal('')),
-    country: z.string().max(100).optional().or(z.literal('')),
-    city: z.string().max(100).optional().or(z.literal('')),
-    address: z.string().optional().or(z.literal('')),
+    name: z.string().trim().min(1, 'Nombre requerido').max(255),
+    legal_name: z.string().trim().max(255).optional().or(z.literal('')),
+    tax_id: z.string().trim().max(50).optional().or(z.literal('')),
+    email: z.string().trim().email('Email invalido').optional().or(z.literal('')),
+    phone: z.string().trim().max(50).optional().or(z.literal('')),
+    logo: z.string().trim().url('Debe ser una URL valida').optional().or(z.literal('')),
+    website: z.string().trim().url('Debe ser una URL valida').optional().or(z.literal('')),
+    currency: z.string().trim().length(3, 'Usa un codigo de 3 letras').optional().or(z.literal('')),
+    timezone: z.string().trim().max(50).optional().or(z.literal('')),
+    country: z.string().trim().max(100).optional().or(z.literal('')),
+    city: z.string().trim().max(100).optional().or(z.literal('')),
+    address: z.string().trim().optional().or(z.literal('')),
     is_active: z.boolean().optional(),
 });
 
@@ -50,6 +64,7 @@ export default function CompaniesEdit() {
             tax_id: '',
             email: '',
             phone: '',
+            logo: '',
             website: '',
             currency: 'PEN',
             timezone: 'America/Lima',
@@ -62,9 +77,9 @@ export default function CompaniesEdit() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchCompany(id)
             .then((company) => {
                 reset({
@@ -73,6 +88,7 @@ export default function CompaniesEdit() {
                     tax_id: company.tax_id ?? '',
                     email: company.email ?? '',
                     phone: company.phone ?? '',
+                    logo: company.logo ?? '',
                     website: (company as { website?: string }).website ?? '',
                     currency: company.currency ?? 'PEN',
                     timezone: company.timezone ?? 'America/Lima',
@@ -87,7 +103,10 @@ export default function CompaniesEdit() {
     }, [id, reset]);
 
     async function onSubmit(values: CompanyFormValues) {
-        if (!id) return;
+        if (!id) {
+return;
+}
+
         try {
             const payload: Partial<CompanyFormData> = {
                 name: values.name,
@@ -95,6 +114,7 @@ export default function CompaniesEdit() {
                 tax_id: values.tax_id || undefined,
                 email: values.email || undefined,
                 phone: values.phone || undefined,
+                logo: values.logo || undefined,
                 website: values.website || undefined,
                 currency: values.currency || undefined,
                 timezone: values.timezone || undefined,
@@ -105,24 +125,18 @@ export default function CompaniesEdit() {
             };
             await updateCompany(id, payload);
             toastSuccess('Empresa actualizada correctamente.');
-            router.visit(`/companies/${id}`, { preserveScroll: true });
-        } catch (e) {
-            toastError(e instanceof Error ? e.message : 'Error al actualizar empresa');
+        } catch (error) {
+            toastError(error instanceof Error ? error.message : 'Error al actualizar empresa');
         }
     }
-
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Empresas', href: '/companies' },
-        { title: 'Editar', href: '#' },
-    ];
 
     if (loading) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
                 <Head title="Editar empresa" />
-                <div className="p-4 max-w-2xl space-y-4">
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-64 w-full" />
+                <div className="space-y-4 p-4">
+                    <Skeleton className="h-8 w-56" />
+                    <Skeleton className="h-[520px] max-w-4xl" />
                 </div>
             </AppLayout>
         );
@@ -131,116 +145,110 @@ export default function CompaniesEdit() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Editar empresa" />
-            <div className="p-4 max-w-2xl">
-                <h1 className="text-xl font-semibold mb-4">Editar empresa</h1>
-                <form onSubmit={handleSubmit(onSubmit)}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Datos generales</CardTitle>
-                            <CardDescription>Información básica de la empresa.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">Nombre *</Label>
-                                    <Input
-                                        id="name"
-                                        {...register('name')}
-                                        placeholder="Ej. Mi Tienda"
-                                        aria-invalid={!!errors.name}
+            <div className="space-y-6 p-4">
+                <ModulePageIntro
+                    eyebrow="Administracion"
+                    title="Editar empresa"
+                    description="Mantiene una misma estructura de formulario para altas y ediciones, con validaciones y secciones consistentes."
+                />
+                <form onSubmit={handleSubmit(onSubmit)} className="max-w-4xl">
+                    <ModuleForm
+                        title="Ficha de empresa"
+                        description="Actualiza los datos maestros que usa el resto de modulos del sistema."
+                    >
+                        <ModuleFormSection
+                            title="Identidad"
+                            description="Datos legales y comerciales de la empresa."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ModuleField label="Nombre" htmlFor="name" required error={errors.name?.message}>
+                                    <Input id="name" {...register('name')} />
+                                </ModuleField>
+                                <ModuleField
+                                    label="Razon social"
+                                    htmlFor="legal_name"
+                                    error={errors.legal_name?.message}
+                                >
+                                    <Input id="legal_name" {...register('legal_name')} />
+                                </ModuleField>
+                                <ModuleField label="RUC / NIF" htmlFor="tax_id" error={errors.tax_id?.message}>
+                                    <Input id="tax_id" {...register('tax_id')} />
+                                </ModuleField>
+                                <ModuleField label="Email" htmlFor="email" error={errors.email?.message}>
+                                    <Input id="email" type="email" {...register('email')} />
+                                </ModuleField>
+                            </div>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="Canales"
+                            description="Branding y datos de contacto publicados."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ModuleField label="Telefono" htmlFor="phone" error={errors.phone?.message}>
+                                    <Input id="phone" {...register('phone')} />
+                                </ModuleField>
+                                <ModuleField label="Sitio web" htmlFor="website" error={errors.website?.message}>
+                                    <Input id="website" {...register('website')} />
+                                </ModuleField>
+                                <div className="md:col-span-2">
+                                    <ModuleField
+                                        label="Logo"
+                                        htmlFor="logo"
+                                        error={errors.logo?.message}
+                                        description="Usa una URL publica para mantener consistencia con el resto de modulos."
+                                    >
+                                        <Input id="logo" {...register('logo')} />
+                                    </ModuleField>
+                                </div>
+                            </div>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="Operacion"
+                            description="Configuracion regional y ubicacion de referencia."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ModuleField label="Moneda" htmlFor="currency" error={errors.currency?.message}>
+                                    <Input id="currency" {...register('currency')} />
+                                </ModuleField>
+                                <ModuleField label="Zona horaria" htmlFor="timezone" error={errors.timezone?.message}>
+                                    <Input id="timezone" {...register('timezone')} />
+                                </ModuleField>
+                                <ModuleField label="Pais" htmlFor="country" error={errors.country?.message}>
+                                    <Input id="country" {...register('country')} />
+                                </ModuleField>
+                                <ModuleField label="Ciudad" htmlFor="city" error={errors.city?.message}>
+                                    <Input id="city" {...register('city')} />
+                                </ModuleField>
+                                <div className="md:col-span-2">
+                                    <ModuleField label="Direccion" htmlFor="address" error={errors.address?.message}>
+                                        <Textarea id="address" {...register('address')} rows={3} className="resize-none" />
+                                    </ModuleField>
+                                </div>
+                            </div>
+                            <Controller
+                                name="is_active"
+                                control={control}
+                                render={({ field }) => (
+                                    <ModuleCheckboxField
+                                        id="is_active"
+                                        label="Empresa activa"
+                                        description="Desactivar la empresa impacta en todos los modulos vinculados."
+                                        checked={field.value ?? true}
+                                        onCheckedChange={field.onChange}
                                     />
-                                    {errors.name && (
-                                        <p className="text-sm text-destructive">{errors.name.message}</p>
-                                    )}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="legal_name">Razón social</Label>
-                                    <Input id="legal_name" {...register('legal_name')} placeholder="Razón social" />
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="tax_id">RUC / NIF</Label>
-                                    <Input id="tax_id" {...register('tax_id')} placeholder="20100000000" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">Email</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        {...register('email')}
-                                        placeholder="contacto@empresa.com"
-                                        aria-invalid={!!errors.email}
-                                    />
-                                    {errors.email && (
-                                        <p className="text-sm text-destructive">{errors.email.message}</p>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">Teléfono</Label>
-                                    <Input id="phone" {...register('phone')} placeholder="+51 999 999 999" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="website">Sitio web</Label>
-                                    <Input id="website" {...register('website')} placeholder="https://..." />
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="currency">Moneda</Label>
-                                    <Input id="currency" {...register('currency')} placeholder="PEN" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="timezone">Zona horaria</Label>
-                                    <Input id="timezone" {...register('timezone')} placeholder="America/Lima" />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="country">País</Label>
-                                <Input id="country" {...register('country')} placeholder="Perú" />
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="city">Ciudad</Label>
-                                    <Input id="city" {...register('city')} placeholder="Lima" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="address">Dirección</Label>
-                                    <Input id="address" {...register('address')} placeholder="Av. Principal 123" />
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Controller
-                                    name="is_active"
-                                    control={control}
-                                    render={({ field }) => (
-                                        <Checkbox
-                                            id="is_active"
-                                            checked={field.value ?? true}
-                                            onCheckedChange={field.onChange}
-                                        />
-                                    )}
-                                />
-                                <Label htmlFor="is_active" className="font-normal cursor-pointer">
-                                    Empresa activa
-                                </Label>
-                            </div>
-                        </CardContent>
-                        <CardContent className="pt-0 flex gap-2">
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? 'Guardando...' : 'Guardar cambios'}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => router.visit(`/companies/${id}`, { preserveScroll: true })}
-                            >
-                                Cancelar
-                            </Button>
-                        </CardContent>
-                    </Card>
+                                )}
+                            />
+                        </ModuleFormSection>
+
+                        <ModuleFormActions
+                            cancelHref={id ? `/companies/${id}` : '/companies'}
+                            submitLabel="Guardar cambios"
+                            submittingLabel="Guardando cambios..."
+                            isSubmitting={isSubmitting}
+                        />
+                    </ModuleForm>
                 </form>
             </div>
         </AppLayout>

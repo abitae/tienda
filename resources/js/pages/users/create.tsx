@@ -1,15 +1,13 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Select,
     SelectContent,
@@ -17,12 +15,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { createUser, getKnownRoles, type UserFormData } from '@/services/user.service';
-import { fetchCompanies } from '@/services/company.service';
+import AppLayout from '@/layouts/app-layout';
+import { toastSuccess, toastError } from '@/lib/toast';
 import { fetchBranches } from '@/services/branch.service';
+import { fetchCompanies } from '@/services/company.service';
+import { createUser, getKnownRoles  } from '@/services/user.service';
+import type {UserFormData} from '@/services/user.service';
+import type { BreadcrumbItem } from '@/types';
 import type { Company } from '@/types/entities';
 import type { Branch } from '@/types/entities';
-import { toastSuccess, toastError } from '@/lib/toast';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Usuarios', href: '/users' },
@@ -62,7 +63,6 @@ export default function UsersCreate() {
         register,
         control,
         handleSubmit,
-        watch,
         setValue,
         formState: { errors, isSubmitting },
     } = useForm<UserFormValues>({
@@ -81,7 +81,7 @@ export default function UsersCreate() {
         },
     });
 
-    const companyId = watch('company_id');
+    const companyId = useWatch({ control, name: 'company_id' });
 
     useEffect(() => {
         if (isSuperAdmin) {
@@ -106,8 +106,10 @@ export default function UsersCreate() {
     async function onSubmit(values: UserFormValues) {
         if (isSuperAdmin && (!values.company_id || values.company_id < 1)) {
             toastError('Seleccione una empresa');
+
             return;
         }
+
         try {
             const payload: UserFormData = {
                 name: values.name,
@@ -276,6 +278,7 @@ export default function UsersCreate() {
                                             {roles.map((role) => {
                                                 const selected = field.value ?? [];
                                                 const checked = selected.includes(role);
+
                                                 return (
                                                     <div key={role} className="flex items-center gap-2">
                                                         <Checkbox

@@ -1,8 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { CreditCard } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCallback, useEffect, useState } from 'react';
+import { PaymentStatusBadge, PaymentGatewayBadge } from '@/components/payment-gateways';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
@@ -12,14 +15,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchPayments } from '@/services/payment.service';
-import type { Payment } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchPayments } from '@/services/payment.service';
 import type { BreadcrumbItem } from '@/types';
-import { PaymentStatusBadge, PaymentGatewayBadge } from '@/components/payment-gateways';
+import type { PaginatedResponse } from '@/types/api';
+import type { Payment } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pagos', href: '/payments' }];
 
@@ -28,7 +28,10 @@ function formatCurrency(value: string): string {
 }
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+return '—';
+}
+
     return new Date(value).toLocaleString('es-PE');
 }
 
@@ -50,9 +53,14 @@ export default function PaymentsIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const params: Record<string, unknown> = { page, per_page: 15 };
-            if (filterStatus && filterStatus !== 'all') params.status = filterStatus;
+
+            if (filterStatus && filterStatus !== 'all') {
+params.status = filterStatus;
+}
+
             const data = await fetchPayments(params as { page: number; per_page: number; status?: string });
             setResult(data);
         } catch (e) {

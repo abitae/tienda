@@ -25,11 +25,15 @@ class StoreProductRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'sku' => ['required', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
+            'brand_id' => ['nullable', Rule::exists('brands', 'id')->where('company_id', $companyId)],
             'brand' => ['nullable', 'string', 'max:255'],
+            'sunat_unit_code' => ['nullable', 'string', 'max:10'],
+            'sunat_product_code' => ['nullable', 'string', 'max:50'],
             'price' => ['required', 'numeric', 'min:0'],
             'sale_price' => ['nullable', 'numeric', 'min:0', 'lte:price'],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'affectation_igv_code' => ['nullable', 'string', 'max:4'],
             'weight' => ['nullable', 'numeric', 'min:0'],
             'length' => ['nullable', 'numeric', 'min:0'],
             'width' => ['nullable', 'numeric', 'min:0'],
@@ -44,6 +48,11 @@ class StoreProductRequest extends FormRequest
             'seo_description' => ['nullable', 'string'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', Rule::exists('tags', 'id')->where('company_id', $companyId)],
+            'images' => ['nullable', 'array', 'min:1'],
+            'images.*.image_path' => ['required_with:images', 'string', 'max:500'],
+            'images.*.alt_text' => ['nullable', 'string', 'max:255'],
+            'images.*.sort_order' => ['nullable', 'integer', 'min:0'],
+            'images.*.is_main' => ['nullable', 'boolean'],
         ];
         if ($this->user()?->isSuperAdmin()) {
             $rules['company_id'] = ['required', 'exists:companies,id'];

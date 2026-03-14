@@ -3,10 +3,18 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Report\OrdersReportRequest;
+use App\Http\Requests\Report\ReportExportRequest;
+use App\Http\Requests\Report\SalesByBranchReportRequest;
+use App\Http\Requests\Report\SalesReportRequest;
+use App\Http\Requests\Report\StockLowReportRequest;
+use App\Http\Requests\Report\TopCustomersReportRequest;
+use App\Http\Requests\Report\TopProductsReportRequest;
 use App\Services\ReportService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -14,82 +22,62 @@ class ReportController extends Controller
         private ReportService $reportService
     ) {}
 
-    public function sales(Request $request): JsonResponse
+    public function sales(SalesReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $result = $this->reportService->sales(
-            $request->user(),
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null,
-            $request->integer('branch_id') ?: null,
-            $request->string('payment_status')->trim() ?: null,
-            $request->string('status')->trim() ?: null
+        return ApiResponse::success(
+            $this->reportService->sales($request->user(), $request->validated()),
+            'OK',
+            200
         );
-
-        return ApiResponse::success($result, 'OK', 200);
     }
 
-    public function orders(Request $request): JsonResponse
+    public function orders(OrdersReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $result = $this->reportService->ordersReport(
-            $request->user(),
-            $request->string('status')->trim() ?: null,
-            $request->string('payment_status')->trim() ?: null,
-            $request->string('fulfillment_status')->trim() ?: null,
-            $request->integer('branch_id') ?: null,
-            $request->integer('customer_id') ?: null,
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null
+        return ApiResponse::success(
+            $this->reportService->ordersReport($request->user(), $request->validated()),
+            'OK',
+            200
         );
-
-        return ApiResponse::success($result, 'OK', 200);
     }
 
-    public function stockLow(Request $request): JsonResponse
+    public function stockLow(StockLowReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $items = $this->reportService->stockLow($request->user(), $request->integer('branch_id') ?: null);
-
-        return ApiResponse::success($items, 'OK', 200);
+        return ApiResponse::success(
+            $this->reportService->stockLow($request->user(), $request->validated()),
+            'OK',
+            200
+        );
     }
 
-    public function topProducts(Request $request): JsonResponse
+    public function topProducts(TopProductsReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $result = $this->reportService->topProducts(
-            $request->user(),
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null,
-            $request->integer('branch_id') ?: null,
-            $request->integer('limit', 10)
+        return ApiResponse::success(
+            $this->reportService->topProducts($request->user(), $request->validated()),
+            'OK',
+            200
         );
-
-        return ApiResponse::success($result, 'OK', 200);
     }
 
-    public function topCustomers(Request $request): JsonResponse
+    public function topCustomers(TopCustomersReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $result = $this->reportService->topCustomers(
-            $request->user(),
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null,
-            $request->integer('limit', 10)
+        return ApiResponse::success(
+            $this->reportService->topCustomers($request->user(), $request->validated()),
+            'OK',
+            200
         );
-
-        return ApiResponse::success($result, 'OK', 200);
     }
 
-    public function salesByBranch(Request $request): JsonResponse
+    public function salesByBranch(SalesByBranchReportRequest $request): JsonResponse
     {
-        $this->authorize('viewReports');
-        $result = $this->reportService->salesByBranch(
-            $request->user(),
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null
+        return ApiResponse::success(
+            $this->reportService->salesByBranch($request->user(), $request->validated()),
+            'OK',
+            200
         );
+    }
 
-        return ApiResponse::success($result, 'OK', 200);
+    public function export(ReportExportRequest $request, string $report, string $format): StreamedResponse|Response
+    {
+        return $this->reportService->export($request->user(), $report, $request->validated(), $format);
     }
 }

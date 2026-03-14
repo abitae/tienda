@@ -1,17 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
+import { Check, CreditCard, Eye, MoreHorizontal, Pencil, Power, PowerOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { CreditCard, MoreHorizontal, Eye, Pencil, Check, Power, PowerOff } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DefaultGatewayIndicator, EnvironmentBadge, PaymentGatewayBadge } from '@/components/payment-gateways';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,22 +12,41 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchCompanyPaymentGateways, setDefaultCompanyPaymentGateway, toggleEnabledCompanyPaymentGateway } from '@/services/company-payment-gateway.service';
-import { fetchPaymentGateways } from '@/services/payment-gateway.service';
-import type { CompanyPaymentGateway, PaymentGateway } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { toastError, toastSuccess } from '@/lib/toast';
+import {
+    fetchCompanyPaymentGateways,
+    setDefaultCompanyPaymentGateway,
+    toggleEnabledCompanyPaymentGateway,
+} from '@/services/company-payment-gateway.service';
+import { fetchPaymentGateways } from '@/services/payment-gateway.service';
 import type { BreadcrumbItem } from '@/types';
-import { PaymentGatewayBadge, EnvironmentBadge, DefaultGatewayIndicator } from '@/components/payment-gateways';
-import { toastSuccess, toastError } from '@/lib/toast';
+import type { PaginatedResponse } from '@/types/api';
+import type { CompanyPaymentGateway, PaymentGateway } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Config. pasarelas (empresa)', href: '/company-payment-gateways' }];
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+        return '-';
+    }
+
     return new Date(value).toLocaleDateString('es-PE');
+}
+
+function getProviderSummary(config: CompanyPaymentGateway): string {
+    const methods = config.provider_settings?.payment_methods ?? config.extra_config?.payment_methods ?? [];
+    const methodsLabel = methods.length > 0 ? methods.join(', ') : 'sin metodos';
+
+    return `${config.configured_credentials_count ?? 0} credenciales, ${methodsLabel}`;
 }
 
 export default function CompanyPaymentGatewaysIndex() {
@@ -54,28 +63,54 @@ export default function CompanyPaymentGatewaysIndex() {
     const [confirmDefaultId, setConfirmDefaultId] = useState<number | null>(null);
 
     const loadGateways = useCallback(() => {
-        fetchPaymentGateways().then((list) => setGateways(Array.isArray(list) ? list : [])).catch(() => {});
+        fetchPaymentGateways()
+            .then((list) => setGateways(Array.isArray(list) ? list : []))
+            .catch(() => {});
     }, []);
 
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const params: Record<string, unknown> = { page, per_page: 15 };
-            if (filterGateway && filterGateway !== 'all') params.payment_gateway_id = Number(filterGateway);
-            if (filterEnv && filterEnv !== 'all') params.environment = filterEnv;
-            if (filterEnabled === '1') params.is_enabled = true;
-            if (filterEnabled === '0') params.is_enabled = false;
-            if (filterDefault === '1') params.is_default = true;
-            if (filterDefault === '0') params.is_default = false;
-            const data = await fetchCompanyPaymentGateways(params as { page: number; per_page: number; payment_gateway_id?: number; environment?: string; is_enabled?: boolean; is_default?: boolean });
+
+            if (filterGateway !== 'all') {
+                params.payment_gateway_id = Number(filterGateway);
+            }
+
+            if (filterEnv !== 'all') {
+                params.environment = filterEnv;
+            }
+
+            if (filterEnabled === '1') {
+                params.is_enabled = true;
+            } else if (filterEnabled === '0') {
+                params.is_enabled = false;
+            }
+
+            if (filterDefault === '1') {
+                params.is_default = true;
+            } else if (filterDefault === '0') {
+                params.is_default = false;
+            }
+
+            const data = await fetchCompanyPaymentGateways(params as {
+                page: number;
+                per_page: number;
+                payment_gateway_id?: number;
+                environment?: string;
+                is_enabled?: boolean;
+                is_default?: boolean;
+            });
+
             setResult(data);
-        } catch (e) {
-            setError(e instanceof Error ? e.message : 'Error al cargar');
+        } catch (exception) {
+            setError(exception instanceof Error ? exception.message : 'Error al cargar');
         } finally {
             setLoading(false);
         }
-    }, [page, filterGateway, filterEnv, filterEnabled, filterDefault]);
+    }, [filterDefault, filterEnabled, filterEnv, filterGateway, page]);
 
     useEffect(() => {
         loadGateways();
@@ -85,32 +120,34 @@ export default function CompanyPaymentGatewaysIndex() {
         load();
     }, [load]);
 
-    const handleSetDefault = async (id: number) => {
+    async function handleSetDefault(id: number) {
         setConfirmDefaultId(null);
         setActioningId(id);
+
         try {
             await setDefaultCompanyPaymentGateway(id);
-            toastSuccess('Configuración marcada como predeterminada');
-            load();
-        } catch (e) {
-            toastError(e instanceof Error ? e.message : 'Error');
+            toastSuccess('Configuracion marcada como predeterminada');
+            await load();
+        } catch (exception) {
+            toastError(exception instanceof Error ? exception.message : 'Error');
         } finally {
             setActioningId(null);
         }
-    };
+    }
 
-    const handleToggle = async (cpg: CompanyPaymentGateway) => {
-        setActioningId(cpg.id);
+    async function handleToggle(config: CompanyPaymentGateway) {
+        setActioningId(config.id);
+
         try {
-            await toggleEnabledCompanyPaymentGateway(cpg.id);
-            toastSuccess(cpg.is_enabled ? 'Configuración deshabilitada' : 'Configuración habilitada');
-            load();
-        } catch (e) {
-            toastError(e instanceof Error ? e.message : 'Error');
+            await toggleEnabledCompanyPaymentGateway(config.id);
+            toastSuccess(config.is_enabled ? 'Configuracion deshabilitada' : 'Configuracion habilitada');
+            await load();
+        } catch (exception) {
+            toastError(exception instanceof Error ? exception.message : 'Error');
         } finally {
             setActioningId(null);
         }
-    };
+    }
 
     const meta = result?.meta;
 
@@ -122,10 +159,10 @@ export default function CompanyPaymentGatewaysIndex() {
                     <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle className="flex items-center gap-2">
                             <CreditCard className="h-5 w-5" />
-                            Configuración por empresa
+                            Configuracion por empresa
                         </CardTitle>
                         <Button asChild>
-                            <Link href="/company-payment-gateways/create">Nueva configuración</Link>
+                            <Link href="/company-payment-gateways/create">Nueva configuracion</Link>
                         </Button>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -136,8 +173,10 @@ export default function CompanyPaymentGatewaysIndex() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Todas</SelectItem>
-                                    {(Array.isArray(gateways) ? gateways : []).map((g) => (
-                                        <SelectItem key={g.id} value={String(g.id)}>{g.name}</SelectItem>
+                                    {gateways.map((gateway) => (
+                                        <SelectItem key={gateway.id} value={String(gateway.id)}>
+                                            {gateway.name}
+                                        </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -148,7 +187,7 @@ export default function CompanyPaymentGatewaysIndex() {
                                 <SelectContent>
                                     <SelectItem value="all">Todos</SelectItem>
                                     <SelectItem value="sandbox">Sandbox</SelectItem>
-                                    <SelectItem value="production">Producción</SelectItem>
+                                    <SelectItem value="production">Produccion</SelectItem>
                                 </SelectContent>
                             </Select>
                             <Select value={filterEnabled} onValueChange={setFilterEnabled}>
@@ -167,12 +206,12 @@ export default function CompanyPaymentGatewaysIndex() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Todos</SelectItem>
-                                    <SelectItem value="1">Sí</SelectItem>
+                                    <SelectItem value="1">Si</SelectItem>
                                     <SelectItem value="0">No</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        {error && <p className="text-destructive text-sm">{error}</p>}
+                        {error ? <p className="text-destructive text-sm">{error}</p> : null}
                         {loading && !result ? (
                             <Skeleton className="h-64 w-full" />
                         ) : result && Array.isArray(result.data) && result.data.length > 0 ? (
@@ -184,56 +223,65 @@ export default function CompanyPaymentGatewaysIndex() {
                                             <TableHead>Entorno</TableHead>
                                             <TableHead>Estado</TableHead>
                                             <TableHead>Por defecto</TableHead>
-                                            <TableHead>Credenciales</TableHead>
+                                            <TableHead>Configuracion</TableHead>
                                             <TableHead>Actualizado</TableHead>
                                             <TableHead className="text-right">Acciones</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {(result?.data ?? []).map((cpg) => (
-                                            <TableRow key={cpg.id}>
+                                        {(result.data ?? []).map((config) => (
+                                            <TableRow key={config.id}>
                                                 <TableCell className="font-medium">
-                                                    <PaymentGatewayBadge gateway={cpg.payment_gateway} showName />
+                                                    <PaymentGatewayBadge gateway={config.payment_gateway} showName />
                                                 </TableCell>
-                                                <TableCell><EnvironmentBadge environment={cpg.environment} /></TableCell>
                                                 <TableCell>
-                                                    <Badge variant={cpg.is_enabled ? 'default' : 'secondary'}>
-                                                        {cpg.is_enabled ? 'Habilitada' : 'Deshabilitada'}
+                                                    <EnvironmentBadge environment={config.environment} />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant={config.is_enabled ? 'default' : 'secondary'}>
+                                                        {config.is_enabled ? 'Habilitada' : 'Deshabilitada'}
                                                     </Badge>
                                                 </TableCell>
-                                                <TableCell><DefaultGatewayIndicator isDefault={cpg.is_default} /></TableCell>
-                                                <TableCell className="text-muted-foreground text-sm">
-                                                    {cpg.public_key ? 'Sí' : 'No'}
+                                                <TableCell>
+                                                    <DefaultGatewayIndicator isDefault={config.is_default} />
                                                 </TableCell>
-                                                <TableCell className="text-muted-foreground text-sm">{formatDate(cpg.updated_at)}</TableCell>
+                                                <TableCell className="text-muted-foreground text-sm">
+                                                    <div>{getProviderSummary(config)}</div>
+                                                    <div className="text-xs">
+                                                        Webhook: {config.webhook_url ? 'configurado' : 'pendiente'}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-muted-foreground text-sm">
+                                                    {formatDate(config.updated_at)}
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <Button variant="ghost" size="sm" asChild>
-                                                            <Link href={`/company-payment-gateways/${cpg.id}`}>
+                                                            <Link href={`/company-payment-gateways/${config.id}`}>
                                                                 <Eye className="size-4" />
                                                             </Link>
                                                         </Button>
                                                         <Button variant="ghost" size="sm" asChild>
-                                                            <Link href={`/company-payment-gateways/${cpg.id}/edit`}>
+                                                            <Link href={`/company-payment-gateways/${config.id}/edit`}>
                                                                 <Pencil className="size-4" />
                                                             </Link>
                                                         </Button>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="size-8" disabled={actioningId === cpg.id}>
+                                                                <Button variant="ghost" size="icon" className="size-8" disabled={actioningId === config.id}>
                                                                     <MoreHorizontal className="size-4" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end">
-                                                                {!cpg.is_default && (
-                                                                    <DropdownMenuItem onClick={() => setConfirmDefaultId(cpg.id)}>
+                                                                {!config.is_default ? (
+                                                                    <DropdownMenuItem onClick={() => setConfirmDefaultId(config.id)}>
                                                                         <Check className="size-4 mr-2" />
                                                                         Marcar como predeterminada
                                                                     </DropdownMenuItem>
-                                                                )}
-                                                                <DropdownMenuItem onClick={() => handleToggle(cpg)}>
-                                                                    {cpg.is_enabled ? <PowerOff className="size-4 mr-2" /> : <Power className="size-4 mr-2" />}
-                                                                    {cpg.is_enabled ? 'Desactivar' : 'Activar'}
+                                                                ) : null}
+                                                                <DropdownMenuItem onClick={() => handleToggle(config)}>
+                                                                    {config.is_enabled ? <PowerOff className="size-4 mr-2" /> : <Power className="size-4 mr-2" />}
+                                                                    {config.is_enabled ? 'Desactivar' : 'Activar'}
                                                                 </DropdownMenuItem>
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
@@ -243,30 +291,34 @@ export default function CompanyPaymentGatewaysIndex() {
                                         ))}
                                     </TableBody>
                                 </Table>
-                                {meta && meta.last_page > 1 && (
+                                {meta && meta.last_page > 1 ? (
                                     <div className="mt-4 flex items-center justify-between">
                                         <p className="text-sm text-muted-foreground">
                                             Mostrando {meta.from ?? 0} a {meta.to ?? 0} de {meta.total}
                                         </p>
                                         <div className="flex gap-2">
-                                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}>
                                                 Anterior
                                             </Button>
-                                            <Button variant="outline" size="sm" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>
+                                            <Button variant="outline" size="sm" disabled={page >= meta.last_page} onClick={() => setPage((currentPage) => currentPage + 1)}>
                                                 Siguiente
                                             </Button>
                                         </div>
                                     </div>
-                                )}
+                                ) : null}
                             </>
                         ) : (
                             <Empty>
                                 <EmptyHeader>
-                                    <EmptyMedia variant="icon"><CreditCard className="size-6" /></EmptyMedia>
-                                    <EmptyTitle>Sin configuración</EmptyTitle>
-                                    <EmptyDescription>Configura una pasarela para tu empresa.</EmptyDescription>
+                                    <EmptyMedia variant="icon">
+                                        <CreditCard className="size-6" />
+                                    </EmptyMedia>
+                                    <EmptyTitle>Sin configuracion</EmptyTitle>
+                                    <EmptyDescription>Configura una pasarela consistente para tu empresa.</EmptyDescription>
                                 </EmptyHeader>
-                                <Button asChild><Link href="/company-payment-gateways/create">Nueva configuración</Link></Button>
+                                <Button asChild>
+                                    <Link href="/company-payment-gateways/create">Nueva configuracion</Link>
+                                </Button>
                             </Empty>
                         )}
                     </CardContent>
@@ -277,14 +329,12 @@ export default function CompanyPaymentGatewaysIndex() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Marcar como predeterminada</AlertDialogTitle>
                         <AlertDialogDescription>
-                            La configuración actualmente predeterminada dejará de serlo. ¿Continuar?
+                            La configuracion actualmente predeterminada dejara de serlo. Continuar?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={() => confirmDefaultId !== null && handleSetDefault(confirmDefaultId)}
-                        >
+                        <AlertDialogAction onClick={() => confirmDefaultId !== null && handleSetDefault(confirmDefaultId)}>
                             Confirmar
                         </AlertDialogAction>
                     </AlertDialogFooter>

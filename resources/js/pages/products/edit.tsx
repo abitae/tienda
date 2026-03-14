@@ -1,17 +1,13 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Head, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
     Select,
     SelectContent,
@@ -19,12 +15,19 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { fetchProduct, updateProduct, type ProductFormData } from '@/services/product.service';
-import { fetchCategories } from '@/services/category.service';
-import { fetchTags } from '@/services/tag.service';
-import { useRouteId } from '@/lib/use-route-id';
-import type { Category, Tag } from '@/types/entities';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
 import { toastSuccess, toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchBrands } from '@/services/brand.service';
+import { fetchCategories } from '@/services/category.service';
+import { uploadMedia } from '@/services/media-upload.service';
+import { fetchProduct, updateProduct  } from '@/services/product.service';
+import type {ProductFormData} from '@/services/product.service';
+import { fetchTags } from '@/services/tag.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Brand, Category, Tag } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Productos', href: '/products' },
@@ -38,6 +41,7 @@ const productSchema = z.object({
     short_description: z.string().max(500).optional().or(z.literal('')),
     description: z.string().optional().or(z.literal('')),
     barcode: z.string().max(100).optional().or(z.literal('')),
+    brand_id: z.number().nullable().optional(),
     brand: z.string().max(255).optional().or(z.literal('')),
     price: z.coerce.number().min(0, 'Precio debe ser mayor o igual a 0'),
     sale_price: z.coerce.number().min(0).optional().nullable().or(z.literal('')),
@@ -52,11 +56,16 @@ const productSchema = z.object({
     tag_ids: z.array(z.number()).optional(),
 });
 
-type ProductFormValues = z.infer<typeof productSchema>;
+type ProductFormInput = z.input<typeof productSchema>;
+type ProductFormValues = z.output<typeof productSchema>;
 
 function toNum(v: unknown): number | null {
-    if (v === '' || v === undefined || v === null) return null;
+    if (v === '' || v === undefined || v === null) {
+return null;
+}
+
     const n = Number(v);
+
     return Number.isFinite(n) ? n : null;
 }
 
@@ -64,8 +73,11 @@ export default function ProductsEdit() {
     const id = useRouteId(1);
     const [product, setProduct] = useState<Awaited<ReturnType<typeof fetchProduct>> | null>(null);
     const [loading, setLoading] = useState(true);
+    const [brands, setBrands] = useState<Brand[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
+    const [imagesText, setImagesText] = useState('[]');
+    const [uploadingImages, setUploadingImages] = useState(false);
 
     const {
         register,
@@ -73,7 +85,7 @@ export default function ProductsEdit() {
         handleSubmit,
         reset,
         formState: { errors, isSubmitting },
-    } = useForm<ProductFormValues>({
+    } = useForm<ProductFormInput, undefined, ProductFormValues>({
         resolver: zodResolver(productSchema),
         defaultValues: {
             category_id: null,
@@ -82,6 +94,7 @@ export default function ProductsEdit() {
             short_description: '',
             description: '',
             barcode: '',
+            brand_id: null,
             brand: '',
             price: 0,
             sale_price: null,
@@ -99,18 +112,26 @@ export default function ProductsEdit() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         Promise.all([
             fetchProduct(id),
-            fetchCategories({ per_page: 500 }).then((r) => (Array.isArray(r) ? r : (r as { data?: Category[] }).data ?? [])),
+            fetchBrands({ per_page: 500, active_only: true }).then((r) => r.data),
+            fetchCategories({ per_page: 500 }).then((r) => (Array.isArray(r) ? r : r.data)),
             fetchTags({ per_page: 500 }).then((t) => (Array.isArray(t) ? t : [])),
         ])
-            .then(([p, catList, tagList]) => {
+            .then(([p, brandList, catList, tagList]) => {
                 setProduct(p);
+                setBrands(brandList);
                 setCategories(catList);
                 setTags(tagList);
+                setImagesText(JSON.stringify((p.images ?? []).map((image) => ({
+                    image_path: image.image_path,
+                    alt_text: image.alt_text ?? '',
+                    sort_order: image.sort_order ?? 0,
+                    is_main: image.is_main,
+                })), null, 2));
                 reset({
                     category_id: p.category_id ?? null,
                     name: p.name,
@@ -118,6 +139,7 @@ export default function ProductsEdit() {
                     short_description: p.short_description ?? '',
                     description: p.description ?? '',
                     barcode: (p as { barcode?: string }).barcode ?? '',
+                    brand_id: p.brand_id ?? null,
                     brand: p.brand ?? '',
                     price: Number(p.price),
                     sale_price: p.sale_price != null ? Number(p.sale_price) : null,
@@ -136,14 +158,48 @@ export default function ProductsEdit() {
             .finally(() => setLoading(false));
     }, [id, reset]);
 
+    async function appendUploadedImages(files: FileList | null) {
+        if (!files || files.length === 0) {
+            return;
+        }
+
+        setUploadingImages(true);
+
+        try {
+            const current = JSON.parse(imagesText) as Array<{ image_path?: string; alt_text?: string; sort_order?: number; is_main?: boolean }>;
+            const uploaded = [];
+
+            for (const file of Array.from(files)) {
+                const media = await uploadMedia(file, 'products');
+                uploaded.push({
+                    image_path: media.path,
+                    alt_text: file.name,
+                    sort_order: current.length + uploaded.length,
+                    is_main: current.length === 0 && uploaded.length === 0,
+                });
+            }
+
+            setImagesText(JSON.stringify([...current, ...uploaded], null, 2));
+            toastSuccess('Imagenes subidas correctamente.');
+        } catch (error) {
+            toastError(error instanceof Error ? error.message : 'No se pudieron subir las imagenes');
+        } finally {
+            setUploadingImages(false);
+        }
+    }
+
     async function onSubmit(values: ProductFormValues) {
-        if (!id) return;
+        if (!id) {
+return;
+}
+
         try {
             const payload: Partial<ProductFormData> = {
                 name: values.name,
                 sku: values.sku,
                 price: values.price,
                 category_id: values.category_id ?? null,
+                brand_id: values.brand_id ?? null,
                 short_description: values.short_description || undefined,
                 description: values.description || undefined,
                 barcode: values.barcode || undefined,
@@ -158,6 +214,7 @@ export default function ProductsEdit() {
                 allow_backorders: values.allow_backorders ?? false,
                 requires_shipping: values.requires_shipping ?? true,
                 tag_ids: values.tag_ids?.length ? values.tag_ids : undefined,
+                images: JSON.parse(imagesText).filter((item: { image_path?: string }) => item.image_path),
             };
             const updated = await updateProduct(id, payload);
             toastSuccess('Producto actualizado.');
@@ -238,9 +295,34 @@ export default function ProductsEdit() {
                                     <Input id="barcode" {...register('barcode')} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="brand">Marca</Label>
-                                    <Input id="brand" {...register('brand')} />
+                                    <Label>Marca</Label>
+                                    <Controller
+                                        name="brand_id"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <Select
+                                                value={field.value != null ? String(field.value) : 'none'}
+                                                onValueChange={(value) => field.onChange(value === 'none' ? null : Number(value))}
+                                            >
+                                                <SelectTrigger><SelectValue placeholder="Seleccione marca" /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">Sin marca asignada</SelectItem>
+                                                    {brands.map((brand) => (
+                                                        <SelectItem key={brand.id} value={String(brand.id)}>{brand.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        )}
+                                    />
                                 </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="images_json">Galeria de imagenes (JSON)</Label>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <Input id="images_upload" type="file" accept="image/*" multiple onChange={(event) => void appendUploadedImages(event.target.files)} />
+                                    {uploadingImages ? <span className="text-sm text-slate-500">Subiendo imagenes...</span> : null}
+                                </div>
+                                <Textarea id="images_json" rows={8} value={imagesText} onChange={(event) => setImagesText(event.target.value)} />
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="space-y-2">
@@ -346,8 +428,12 @@ export default function ProductsEdit() {
                                                                 checked={field.value?.includes(tag.id)}
                                                                 onCheckedChange={(checked) => {
                                                                     const prev = field.value ?? [];
-                                                                    if (checked) field.onChange([...prev, tag.id]);
-                                                                    else field.onChange(prev.filter((id) => id !== tag.id));
+
+                                                                    if (checked) {
+field.onChange([...prev, tag.id]);
+} else {
+field.onChange(prev.filter((id) => id !== tag.id));
+}
                                                                 }}
                                                             />
                                                             <Label htmlFor={`tag-${tag.id}`} className="text-sm font-normal">{tag.name}</Label>

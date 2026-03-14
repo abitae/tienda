@@ -12,7 +12,7 @@ const toast = Swal.mixin({
     },
 });
 
-export function toastSuccess(message: string, title = 'Éxito'): void {
+export function toastSuccess(message: string, title = 'Exito'): void {
     toast.fire({
         icon: 'success',
         title,
@@ -36,7 +36,7 @@ export function toastWarning(message: string, title = 'Aviso'): void {
     });
 }
 
-export function toastInfo(message: string, title = 'Información'): void {
+export function toastInfo(message: string, title = 'Informacion'): void {
     toast.fire({
         icon: 'info',
         title,
@@ -44,10 +44,9 @@ export function toastInfo(message: string, title = 'Información'): void {
     });
 }
 
-/** Confirmación para acciones destructivas (eliminar, etc.) */
-export function confirmDestroy(message: string, confirmButtonText = 'Sí, eliminar'): Promise<boolean> {
+export function confirmDestroy(message: string, confirmButtonText = 'Si, eliminar'): Promise<boolean> {
     return Swal.fire({
-        title: '¿Está seguro?',
+        title: 'Estas seguro?',
         text: message,
         icon: 'warning',
         showCancelButton: true,

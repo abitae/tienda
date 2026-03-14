@@ -1,7 +1,6 @@
-import { apiGet, apiPost } from '@/lib/api';
-import type { Payment, Refund } from '@/types/entities';
-import type { ApiResponse } from '@/types/api';
+import { apiGet, apiPost, normalizePaginated, requireData, sanitizeParams } from '@/lib/api';
 import type { PaginatedResponse } from '@/types/api';
+import type { Payment, Refund } from '@/types/entities';
 
 export interface PaymentListParams {
     page?: number;
@@ -12,19 +11,19 @@ export interface PaymentListParams {
 }
 
 export async function fetchPayments(params?: PaymentListParams): Promise<PaginatedResponse<Payment>> {
-    const res = await apiGet<ApiResponse & { data: PaginatedResponse<Payment> }>('/payments', params as Record<string, unknown>);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al cargar pagos');
-    return res.data as PaginatedResponse<Payment>;
+    const res = await apiGet<PaginatedResponse<Payment> | Payment[]>('/payments', sanitizeParams(params));
+
+    return normalizePaginated(res, 'Error al cargar pagos');
 }
 
 export async function fetchPayment(id: number): Promise<Payment> {
-    const res = await apiGet<ApiResponse & { data: Payment }>(`/payments/${id}`);
-    if (!res.success || !res.data) throw new Error(res.message || 'Pago no encontrado');
-    return res.data as Payment;
+    const res = await apiGet<Payment>(`/payments/${id}`);
+
+    return requireData(res, 'Pago no encontrado');
 }
 
 export async function createRefund(paymentId: number, payload?: { amount?: number }): Promise<Refund> {
-    const res = await apiPost<ApiResponse & { data: Refund }>(`/payments/${paymentId}/refund`, payload ?? {});
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al crear reembolso');
-    return res.data as Refund;
+    const res = await apiPost<Refund>(`/payments/${paymentId}/refund`, payload ?? {});
+
+    return requireData(res, 'Error al crear reembolso');
 }

@@ -1,15 +1,19 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, Controller } from 'react-hook-form';
+import { Head, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {
+    ModuleCheckboxField,
+    ModuleField,
+} from '@/components/modules/module-fields';
+import {
+    ModuleForm,
+    ModuleFormActions,
+    ModuleFormSection,
+    ModulePageIntro,
+} from '@/components/modules/module-form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Select,
     SelectContent,
@@ -17,10 +21,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { createBranch, type BranchFormData } from '@/services/branch.service';
+import AppLayout from '@/layouts/app-layout';
+import { toastError, toastSuccess } from '@/lib/toast';
+import { createBranch  } from '@/services/branch.service';
+import type {BranchFormData} from '@/services/branch.service';
 import { fetchCompanies } from '@/services/company.service';
+import type { BreadcrumbItem } from '@/types';
 import type { Company } from '@/types/entities';
-import { toastSuccess, toastError } from '@/lib/toast';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Sucursales', href: '/branches' },
@@ -29,23 +36,36 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const branchSchema = z.object({
     company_id: z.number().min(1, 'Seleccione una empresa'),
-    name: z.string().min(1, 'Nombre requerido').max(255),
-    code: z.string().max(50).optional().or(z.literal('')),
-    address: z.string().optional().or(z.literal('')),
-    phone: z.string().max(50).optional().or(z.literal('')),
-    email: z.string().email('Email inválido').optional().or(z.literal('')),
-    manager_name: z.string().max(255).optional().or(z.literal('')),
+    name: z.string().trim().min(1, 'Nombre requerido').max(255),
+    code: z.string().trim().max(50).optional().or(z.literal('')),
+    address: z.string().trim().optional().or(z.literal('')),
+    phone: z.string().trim().max(50).optional().or(z.literal('')),
+    email: z.string().trim().email('Email invalido').optional().or(z.literal('')),
+    manager_name: z.string().trim().max(255).optional().or(z.literal('')),
+    latitude: z.coerce.number().min(-90, 'Minimo -90').max(90, 'Maximo 90').nullable().optional().or(z.literal('')),
+    longitude: z.coerce.number().min(-180, 'Minimo -180').max(180, 'Maximo 180').nullable().optional().or(z.literal('')),
     is_main: z.boolean().optional(),
     is_active: z.boolean().optional(),
 });
 
-type BranchFormValues = z.infer<typeof branchSchema>;
+type BranchFormValues = z.input<typeof branchSchema>;
+type BranchSubmitValues = z.output<typeof branchSchema>;
+
+function toNullableNumber(value: unknown): number | null {
+    if (value === '' || value == null) {
+return null;
+}
+
+    const parsed = Number(value);
+
+    return Number.isFinite(parsed) ? parsed : null;
+}
 
 export default function BranchesCreate() {
     const { props } = usePage<{ auth?: { user?: { company_id?: number | null } } }>();
     const authUser = props.auth?.user;
-    const [companies, setCompanies] = useState<Company[]>([]);
     const isSuperAdmin = authUser?.company_id == null;
+    const [companies, setCompanies] = useState<Company[]>([]);
 
     const {
         register,
@@ -53,7 +73,7 @@ export default function BranchesCreate() {
         handleSubmit,
         setValue,
         formState: { errors, isSubmitting },
-    } = useForm<BranchFormValues>({
+    } = useForm<BranchFormValues, unknown, BranchSubmitValues>({
         resolver: zodResolver(branchSchema),
         defaultValues: {
             company_id: authUser?.company_id ?? 0,
@@ -63,6 +83,8 @@ export default function BranchesCreate() {
             phone: '',
             email: '',
             manager_name: '',
+            latitude: null,
+            longitude: null,
             is_main: false,
             is_active: true,
         },
@@ -71,14 +93,18 @@ export default function BranchesCreate() {
     useEffect(() => {
         if (isSuperAdmin) {
             fetchCompanies({ per_page: 500 })
-                .then((res) => setCompanies(res.data ?? []))
+                .then((response) => setCompanies(response.data ?? []))
                 .catch(() => toastError('Error al cargar empresas'));
-        } else if (authUser?.company_id) {
+
+            return;
+        }
+
+        if (authUser?.company_id) {
             setValue('company_id', authUser.company_id);
         }
-    }, [isSuperAdmin, authUser?.company_id, setValue]);
+    }, [authUser?.company_id, isSuperAdmin, setValue]);
 
-    async function onSubmit(values: BranchFormValues) {
+    async function onSubmit(values: BranchSubmitValues) {
         try {
             const payload: BranchFormData = {
                 company_id: values.company_id,
@@ -88,153 +114,159 @@ export default function BranchesCreate() {
                 phone: values.phone || undefined,
                 email: values.email || undefined,
                 manager_name: values.manager_name || undefined,
+                latitude: toNullableNumber(values.latitude),
+                longitude: toNullableNumber(values.longitude),
                 is_main: values.is_main ?? false,
                 is_active: values.is_active ?? true,
             };
             const branch = await createBranch(payload);
             toastSuccess('Sucursal creada correctamente.');
-            router.visit(`/branches/${branch.id}`, { preserveScroll: true });
-        } catch (e) {
-            toastError(e instanceof Error ? e.message : 'Error al crear sucursal');
+            window.location.assign(`/branches/${branch.id}`);
+        } catch (error) {
+            toastError(error instanceof Error ? error.message : 'Error al crear sucursal');
         }
     }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Nueva sucursal" />
-            <div className="p-4 max-w-2xl">
-                <h1 className="text-xl font-semibold mb-4">Nueva sucursal</h1>
-                <form onSubmit={handleSubmit(onSubmit)}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Datos de la sucursal</CardTitle>
-                            <CardDescription>Información básica y contacto.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {isSuperAdmin && (
-                                <div className="space-y-2">
-                                    <Label>Empresa *</Label>
-                                    <Controller
-                                        name="company_id"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <Select
-                                                value={field.value ? String(field.value) : ''}
-                                                onValueChange={(v) => field.onChange(Number(v))}
-                                            >
-                                                <SelectTrigger className="w-full">
-                                                    <SelectValue placeholder="Seleccione empresa" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {companies.map((c) => (
-                                                        <SelectItem key={c.id} value={String(c.id)}>
-                                                            {c.name}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        )}
-                                    />
-                                    {errors.company_id && (
-                                        <p className="text-sm text-destructive">
-                                            {errors.company_id.message}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">Nombre *</Label>
-                                    <Input
-                                        id="name"
-                                        {...register('name')}
-                                        placeholder="Ej. Sucursal Centro"
-                                        aria-invalid={!!errors.name}
-                                    />
-                                    {errors.name && (
-                                        <p className="text-sm text-destructive">{errors.name.message}</p>
-                                    )}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="code">Código</Label>
+            <div className="space-y-6 p-4">
+                <ModulePageIntro
+                    eyebrow="Administracion"
+                    title="Nueva sucursal"
+                    description="Las sucursales comparten un mismo patron visual y de validacion con el resto de entidades maestras."
+                />
+                <form onSubmit={handleSubmit(onSubmit)} className="max-w-4xl">
+                    <ModuleForm
+                        title="Ficha de sucursal"
+                        description="Define la empresa propietaria, el contacto principal y la ubicacion operativa."
+                    >
+                        <ModuleFormSection
+                            title="Relacion organizacional"
+                            description="La sucursal debe pertenecer a una empresa valida."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {isSuperAdmin ? (
+                                    <ModuleField
+                                        label="Empresa"
+                                        required
+                                        error={errors.company_id?.message}
+                                    >
+                                        <Controller
+                                            name="company_id"
+                                            control={control}
+                                            render={({ field }) => (
+                                                <Select
+                                                    value={field.value ? String(field.value) : ''}
+                                                    onValueChange={(value) => field.onChange(Number(value))}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Seleccione empresa" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {companies.map((company) => (
+                                                            <SelectItem key={company.id} value={String(company.id)}>
+                                                                {company.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        />
+                                    </ModuleField>
+                                ) : null}
+                                <ModuleField label="Nombre" htmlFor="name" required error={errors.name?.message}>
+                                    <Input id="name" {...register('name')} placeholder="Sucursal Centro" />
+                                </ModuleField>
+                                <ModuleField label="Codigo" htmlFor="code" error={errors.code?.message}>
                                     <Input id="code" {...register('code')} placeholder="SUC-01" />
-                                </div>
+                                </ModuleField>
+                                <ModuleField
+                                    label="Responsable"
+                                    htmlFor="manager_name"
+                                    error={errors.manager_name?.message}
+                                >
+                                    <Input id="manager_name" {...register('manager_name')} placeholder="Juan Perez" />
+                                </ModuleField>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="address">Dirección</Label>
-                                <Input id="address" {...register('address')} placeholder="Av. Principal 123" />
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone">Teléfono</Label>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="Contacto y ubicacion"
+                            description="Datos operativos usados por comercial, inventario y pagos."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ModuleField label="Email" htmlFor="email" error={errors.email?.message}>
+                                    <Input id="email" type="email" {...register('email')} placeholder="sucursal@empresa.com" />
+                                </ModuleField>
+                                <ModuleField label="Telefono" htmlFor="phone" error={errors.phone?.message}>
                                     <Input id="phone" {...register('phone')} placeholder="+51 999 999 999" />
+                                </ModuleField>
+                                <div className="md:col-span-2">
+                                    <ModuleField label="Direccion" htmlFor="address" error={errors.address?.message}>
+                                        <Input id="address" {...register('address')} placeholder="Av. Principal 123" />
+                                    </ModuleField>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">Email</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        {...register('email')}
-                                        placeholder="sucursal@empresa.com"
-                                        aria-invalid={!!errors.email}
-                                    />
-                                    {errors.email && (
-                                        <p className="text-sm text-destructive">{errors.email.message}</p>
+                                <ModuleField
+                                    label="Latitud"
+                                    htmlFor="latitude"
+                                    error={errors.latitude?.message}
+                                    description="Opcional. Rango valido entre -90 y 90."
+                                >
+                                    <Input id="latitude" type="number" step="0.000001" {...register('latitude')} />
+                                </ModuleField>
+                                <ModuleField
+                                    label="Longitud"
+                                    htmlFor="longitude"
+                                    error={errors.longitude?.message}
+                                    description="Opcional. Rango valido entre -180 y 180."
+                                >
+                                    <Input id="longitude" type="number" step="0.000001" {...register('longitude')} />
+                                </ModuleField>
+                            </div>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="Estado"
+                            description="Controles operativos visibles de forma consistente en todos los modulos."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <Controller
+                                    name="is_main"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <ModuleCheckboxField
+                                            id="is_main"
+                                            label="Sucursal principal"
+                                            description="Se usa como referencia inicial en procesos que requieren una sede por defecto."
+                                            checked={field.value ?? false}
+                                            onCheckedChange={field.onChange}
+                                        />
                                     )}
-                                </div>
+                                />
+                                <Controller
+                                    name="is_active"
+                                    control={control}
+                                    render={({ field }) => (
+                                        <ModuleCheckboxField
+                                            id="is_active"
+                                            label="Sucursal activa"
+                                            description="Solo las sucursales activas pueden operar en inventario, comercial y reportes."
+                                            checked={field.value ?? true}
+                                            onCheckedChange={field.onChange}
+                                        />
+                                    )}
+                                />
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="manager_name">Nombre del responsable</Label>
-                                <Input id="manager_name" {...register('manager_name')} placeholder="Juan Pérez" />
-                            </div>
-                            <div className="flex flex-wrap gap-6">
-                                <div className="flex items-center gap-2">
-                                    <Controller
-                                        name="is_main"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <Checkbox
-                                                id="is_main"
-                                                checked={field.value ?? false}
-                                                onCheckedChange={field.onChange}
-                                            />
-                                        )}
-                                    />
-                                    <Label htmlFor="is_main" className="font-normal cursor-pointer">
-                                        Sucursal principal
-                                    </Label>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Controller
-                                        name="is_active"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <Checkbox
-                                                id="is_active"
-                                                checked={field.value ?? true}
-                                                onCheckedChange={field.onChange}
-                                            />
-                                        )}
-                                    />
-                                    <Label htmlFor="is_active" className="font-normal cursor-pointer">
-                                        Activa
-                                    </Label>
-                                </div>
-                            </div>
-                        </CardContent>
-                        <CardContent className="pt-0 flex gap-2">
-                            <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting ? 'Guardando...' : 'Crear sucursal'}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => router.visit('/branches', { preserveScroll: true })}
-                            >
-                                Cancelar
-                            </Button>
-                        </CardContent>
-                    </Card>
+                        </ModuleFormSection>
+
+                        <ModuleFormActions
+                            cancelHref="/branches"
+                            submitLabel="Crear sucursal"
+                            submittingLabel="Guardando sucursal..."
+                            isSubmitting={isSubmitting}
+                        />
+                    </ModuleForm>
                 </form>
             </div>
         </AppLayout>

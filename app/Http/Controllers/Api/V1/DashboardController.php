@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Dashboard\DashboardSummaryRequest;
 use App\Http\Resources\OrderResource;
 use App\Services\DashboardService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -15,14 +15,11 @@ class DashboardController extends Controller
         private DashboardService $dashboardService
     ) {}
 
-    public function summary(Request $request): JsonResponse
+    public function summary(DashboardSummaryRequest $request): JsonResponse
     {
-        $this->authorize('viewDashboard');
         $data = $this->dashboardService->summary(
             $request->user(),
-            $request->integer('branch_id') ?: null,
-            $request->string('from_date')->trim() ?: null,
-            $request->string('to_date')->trim() ?: null
+            $request->validated(),
         );
         $data['recent_orders'] = OrderResource::collection($data['recent_orders'])->resolve();
 

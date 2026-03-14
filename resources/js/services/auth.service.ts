@@ -1,6 +1,6 @@
 import { apiGet, apiPost, getStoredToken, setStoredToken } from '@/lib/api';
-import type { AuthUser } from '@/types/entities';
 import type { ApiResponse } from '@/types/api';
+import type { AuthUser } from '@/types/entities';
 
 const AUTH_BASE = '/auth';
 
@@ -18,11 +18,14 @@ export interface LoginResult {
 /** Login via API (store token and return user) */
 export async function loginApi(payload: LoginPayload): Promise<LoginResult> {
     const res = await apiPost<LoginResult>(`${AUTH_BASE}/login`, payload);
+
     if (!res.success || !res.data) {
         throw new Error(res.message || 'Login failed');
     }
+
     const data = res.data as LoginResult;
     setStoredToken(data.token);
+
     return data;
 }
 
@@ -38,9 +41,17 @@ export async function logoutApi(): Promise<void> {
 /** Get current user from API (requires token) */
 export async function fetchMe(): Promise<AuthUser | null> {
     const token = getStoredToken();
-    if (!token) return null;
+
+    if (!token) {
+return null;
+}
+
     const res = await apiGet<AuthUser>(`${AUTH_BASE}/me`);
-    if (!res.success || !res.data) return null;
+
+    if (!res.success || !res.data) {
+return null;
+}
+
     return res.data as AuthUser;
 }
 
@@ -52,8 +63,13 @@ export async function fetchSessionToken(): Promise<{ token: string; user: AuthUs
         headers: { Accept: 'application/json' },
     });
     const json = (await response.json()) as ApiResponse<{ token: string; token_type: string; user: AuthUser }>;
-    if (!json.success || !json.data) return null;
+
+    if (!json.success || !json.data) {
+return null;
+}
+
     const { token, user } = json.data;
     setStoredToken(token);
+
     return { token, user };
 }

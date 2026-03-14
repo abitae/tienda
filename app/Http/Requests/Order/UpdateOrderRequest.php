@@ -14,7 +14,7 @@ class UpdateOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['sometimes', 'string', 'in:pending,confirmed,processing,shipped,delivered,cancelled'],
+            'status' => ['sometimes', 'string', 'in:pending,pending_payment,confirmed,processing,shipped,delivered,cancelled'],
             'payment_status' => ['sometimes', 'string', 'in:pending,partially_paid,paid,refunded'],
             'fulfillment_status' => ['sometimes', 'string', 'in:pending,processing,shipped,delivered'],
             'notes' => ['nullable', 'string'],

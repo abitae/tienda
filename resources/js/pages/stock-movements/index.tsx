@@ -1,9 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
@@ -13,15 +15,14 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { fetchStockMovements, type StockMovementRow } from '@/services/stock-movement.service';
+import AppLayout from '@/layouts/app-layout';
 import { fetchBranches } from '@/services/branch.service';
 import { fetchProducts } from '@/services/product.service';
-import type { Branch, Product } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
-import AppLayout from '@/layouts/app-layout';
+import { fetchStockMovements  } from '@/services/stock-movement.service';
+import type {StockMovementRow} from '@/services/stock-movement.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Branch, Product } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Movimientos de stock', href: '/stock-movements' }];
 
@@ -34,7 +35,10 @@ const typeLabels: Record<string, string> = {
 };
 
 function formatDate(iso?: string | null): string {
-    if (!iso) return '-';
+    if (!iso) {
+return '-';
+}
+
     try {
         return new Date(iso).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
     } catch {
@@ -55,10 +59,18 @@ export default function StockMovementsIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const params: { page: number; per_page: number; branch_id?: number; product_id?: number } = { page, per_page: 15 };
-            if (branchId !== '') params.branch_id = branchId;
-            if (productId !== '') params.product_id = productId;
+
+            if (branchId !== '') {
+params.branch_id = branchId;
+}
+
+            if (productId !== '') {
+params.product_id = productId;
+}
+
             const data = await fetchStockMovements(params);
             setResult(data);
         } catch (e) {
@@ -81,8 +93,14 @@ export default function StockMovementsIndex() {
     const items = Array.isArray(result?.data) ? result.data : [];
 
     function quantityVariant(q: number): 'default' | 'secondary' | 'destructive' {
-        if (q > 0) return 'default';
-        if (q < 0) return 'destructive';
+        if (q > 0) {
+return 'default';
+}
+
+        if (q < 0) {
+return 'destructive';
+}
+
         return 'secondary';
     }
 

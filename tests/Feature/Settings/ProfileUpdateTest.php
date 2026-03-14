@@ -64,7 +64,12 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    // User is soft-deleted: not visible in default scope
+    expect(User::find($user->id))->toBeNull();
+    // But still exists in DB as trashed (audit/recovery)
+    $trashed = User::withTrashed()->find($user->id);
+    expect($trashed)->not->toBeNull();
+    expect($trashed->trashed())->toBeTrue();
 });
 
 test('correct password must be provided to delete account', function () {

@@ -121,9 +121,20 @@ database/
 - **Coupons**: CRUD; tipos fixed/percentage; vigencia, usage_limit, min_order_amount, max_discount_amount; `POST coupons/validate` (no incrementa used_count); used_count solo al concretar pedido.
 
 **Fase 5 – Reportes, dashboard y auditoría**
-- **Reports**: GET reports/sales, reports/orders, reports/stock-low, reports/top-products, reports/top-customers, reports/sales-by-branch (filtros por fechas y sucursal).
-- **Dashboard**: GET dashboard/summary (totales, low_stock, pending/paid orders, sales_by_branch, top_products, recent_orders, sales_chart_data).
+- **Reports**: GET `reports/sales`, `reports/orders`, `reports/stock-low`, `reports/top-products`, `reports/top-customers`, `reports/sales-by-branch`; exportaciÃ³n `GET reports/{report}/export/{format}` con `report in [sales, orders, stock-low, top-products, top-customers, sales-by-branch]` y `format in [csv, pdf]`.
+- **Dashboard**: GET `dashboard/summary` con `filters`, `overview`, `alerts`, `sales_chart`, `sales_breakdown`, `sales_by_branch`, `top_products` y `recent_orders`.
 - **Activity logs**: GET activity-logs (filtros module, action, user_id, date); registro de create/update/delete en Customer, Address, Coupon, Order (create/cancel/update), Payment.
+
+### Reportes y dashboard
+
+- `GET /api/v1/reports/sales`: acepta `from_date`, `to_date`, `branch_id`, `payment_status`, `status`. Devuelve `filters`, `summary` y `data`.
+- `GET /api/v1/reports/orders`: acepta `status`, `payment_status`, `fulfillment_status`, `branch_id`, `customer_id`, `from_date`, `to_date`, `per_page`. Devuelve `filters`, `summary`, `data` y `meta`.
+- `GET /api/v1/reports/stock-low`: acepta `branch_id`, `per_page`. Devuelve `filters`, `summary`, `data` y `meta`.
+- `GET /api/v1/reports/top-products`: acepta `from_date`, `to_date`, `branch_id`, `limit`. Devuelve `filters`, `summary` y `data`.
+- `GET /api/v1/reports/top-customers`: acepta `from_date`, `to_date`, `limit`. Devuelve `filters`, `summary` y `data`.
+- `GET /api/v1/reports/sales-by-branch`: acepta `from_date`, `to_date`, `branch_id`. Devuelve `filters`, `summary` y `data`.
+- `GET /api/v1/reports/{report}/export/{format}`: exporta cualquier reporte habilitado en `csv` o `pdf`, reutilizando los mismos filtros del reporte.
+- `GET /api/v1/dashboard/summary`: acepta `from_date`, `to_date`, `branch_id`. Devuelve el resumen operacional consolidado con alertas, chart diario, desglose por estados, ventas por sucursal y pedidos recientes.
 
 ## Formato de respuesta API
 

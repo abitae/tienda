@@ -1,15 +1,13 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Select,
     SelectContent,
@@ -17,12 +15,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { fetchUser, updateUser, getKnownRoles, type UserFormData } from '@/services/user.service';
-import { fetchBranches } from '@/services/branch.service';
-import type { Branch } from '@/types/entities';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastSuccess, toastError } from '@/lib/toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import AppLayout from '@/layouts/app-layout';
+import { toastSuccess, toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchBranches } from '@/services/branch.service';
+import { fetchUser, updateUser, getKnownRoles  } from '@/services/user.service';
+import type {UserFormData} from '@/services/user.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Branch } from '@/types/entities';
 
 const userEditSchema = z
     .object({
@@ -38,7 +39,10 @@ const userEditSchema = z
     })
     .refine(
         (data) => {
-            if (!data.password) return true;
+            if (!data.password) {
+return true;
+}
+
             return data.password === data.password_confirmation;
         },
         { message: 'Las contraseñas no coinciden', path: ['password_confirmation'] }
@@ -81,9 +85,9 @@ export default function UsersEdit() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchUser(id)
             .then((user) => {
                 reset({
@@ -103,7 +107,10 @@ export default function UsersEdit() {
     }, [id, reset]);
 
     async function onSubmit(values: UserEditFormValues) {
-        if (!id) return;
+        if (!id) {
+return;
+}
+
         try {
             const payload: Partial<UserFormData> = {
                 name: values.name,
@@ -114,10 +121,12 @@ export default function UsersEdit() {
                 is_active: values.is_active ?? true,
                 roles: values.roles?.length ? values.roles : undefined,
             };
+
             if (values.password && values.password.length >= 8) {
                 payload.password = values.password;
                 payload.password_confirmation = values.password_confirmation;
             }
+
             await updateUser(id, payload);
             toastSuccess('Usuario actualizado correctamente.');
             router.visit(`/users/${id}`, { preserveScroll: true });
@@ -252,6 +261,7 @@ export default function UsersEdit() {
                                             {roles.map((role) => {
                                                 const selected = field.value ?? [];
                                                 const checked = selected.includes(role);
+
                                                 return (
                                                     <div key={role} className="flex items-center gap-2">
                                                         <Checkbox

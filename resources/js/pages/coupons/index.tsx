@@ -1,22 +1,25 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { Ticket } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchCoupons } from '@/services/coupon.service';
-import type { Coupon } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchCoupons } from '@/services/coupon.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Coupon } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Cupones', href: '/coupons' }];
 
 function formatDate(v: string | null | undefined): string {
-    if (!v) return '—';
+    if (!v) {
+return '—';
+}
+
     return new Date(v).toLocaleDateString('es-PE');
 }
 
@@ -29,6 +32,7 @@ export default function CouponsIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const data = await fetchCoupons({ page, per_page: 15 });
             setResult(data);

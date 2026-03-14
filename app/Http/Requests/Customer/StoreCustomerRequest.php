@@ -19,6 +19,7 @@ class StoreCustomerRequest extends FormRequest
         $rules = [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
+            'business_name' => ['nullable', 'string', 'max:255'],
             'document_type' => ['required', 'string', 'in:dni,ruc,ce,passport'],
             'document_number' => [
                 'required',

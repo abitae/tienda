@@ -34,7 +34,10 @@ class BranchPaymentGatewayController extends Controller
         $companyId = $data['company_id'] ?? $request->user()->company_id;
         $data['company_id'] = $companyId;
         $data['payment_gateway_id'] = \App\Models\CompanyPaymentGateway::findOrFail($data['company_payment_gateway_id'])->payment_gateway_id;
-        if (($data['is_default'] ?? false) === true) {
+        if (($data['is_enabled'] ?? false) === true) {
+            $this->deactivateOtherBranchGateways($data['branch_id']);
+            $data['is_default'] = true;
+        } elseif (($data['is_default'] ?? false) === true) {
             BranchPaymentGateway::where('branch_id', $data['branch_id'])->where('is_default', true)->update(['is_default' => false]);
         }
         $gateway = BranchPaymentGateway::create($data);
@@ -52,7 +55,10 @@ class BranchPaymentGatewayController extends Controller
     public function update(UpdateBranchPaymentGatewayRequest $request, BranchPaymentGateway $branch_payment_gateway): JsonResponse
     {
         $data = $request->validated();
-        if (($data['is_default'] ?? false) === true) {
+        if (($data['is_enabled'] ?? $branch_payment_gateway->is_enabled) === true) {
+            $this->deactivateOtherBranchGateways($branch_payment_gateway->branch_id, $branch_payment_gateway->id);
+            $data['is_default'] = true;
+        } elseif (($data['is_default'] ?? false) === true) {
             BranchPaymentGateway::where('branch_id', $branch_payment_gateway->branch_id)
                 ->where('id', '!=', $branch_payment_gateway->id)
                 ->where('is_default', true)
@@ -74,8 +80,8 @@ class BranchPaymentGatewayController extends Controller
     public function setDefault(BranchPaymentGateway $branch_payment_gateway): JsonResponse
     {
         $this->authorize('update', $branch_payment_gateway);
-        BranchPaymentGateway::where('branch_id', $branch_payment_gateway->branch_id)->where('is_default', true)->update(['is_default' => false]);
-        $branch_payment_gateway->update(['is_default' => true]);
+        $this->deactivateOtherBranchGateways($branch_payment_gateway->branch_id, $branch_payment_gateway->id);
+        $branch_payment_gateway->update(['is_default' => true, 'is_enabled' => true]);
 
         return ApiResponse::success(new BranchPaymentGatewayResource($branch_payment_gateway->fresh()->load(['paymentGateway', 'companyPaymentGateway'])), 'OK', 200);
     }
@@ -83,8 +89,26 @@ class BranchPaymentGatewayController extends Controller
     public function toggleEnabled(BranchPaymentGateway $branch_payment_gateway): JsonResponse
     {
         $this->authorize('update', $branch_payment_gateway);
-        $branch_payment_gateway->update(['is_enabled' => !$branch_payment_gateway->is_enabled]);
+        $nextEnabled = ! $branch_payment_gateway->is_enabled;
+        if ($nextEnabled) {
+            $this->deactivateOtherBranchGateways($branch_payment_gateway->branch_id, $branch_payment_gateway->id);
+        }
+        $branch_payment_gateway->update([
+            'is_enabled' => $nextEnabled,
+            'is_default' => $nextEnabled ? true : false,
+        ]);
 
         return ApiResponse::success(new BranchPaymentGatewayResource($branch_payment_gateway->fresh()->load(['paymentGateway', 'companyPaymentGateway'])), 'OK', 200);
+    }
+
+    private function deactivateOtherBranchGateways(int $branchId, ?int $exceptId = null): void
+    {
+        BranchPaymentGateway::query()
+            ->where('branch_id', $branchId)
+            ->when($exceptId !== null, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->update([
+                'is_enabled' => false,
+                'is_default' => false,
+            ]);
     }
 }

@@ -19,6 +19,7 @@ class UpdateCustomerRequest extends FormRequest
         return [
             'first_name' => ['sometimes', 'required', 'string', 'max:255'],
             'last_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'business_name' => ['nullable', 'string', 'max:255'],
             'document_type' => ['sometimes', 'required', 'string', 'in:dni,ruc,ce,passport'],
             'document_number' => [
                 'sometimes',

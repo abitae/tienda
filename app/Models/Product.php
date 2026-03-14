@@ -28,11 +28,15 @@ class Product extends Model
         'description',
         'sku',
         'barcode',
+        'brand_id',
         'brand',
+        'sunat_unit_code',
+        'sunat_product_code',
         'price',
         'sale_price',
         'cost_price',
         'tax_rate',
+        'affectation_igv_code',
         'weight',
         'length',
         'width',
@@ -83,6 +87,11 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function brandEntity(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class, 'brand_id');
     }
 
     public function tags(): BelongsToMany

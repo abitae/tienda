@@ -17,6 +17,7 @@ class Branch extends Model
         'company_id',
         'name',
         'code',
+        'sunat_establishment_code',
         'address',
         'phone',
         'email',
@@ -55,6 +56,31 @@ class Branch extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'branch_id');
+    }
+
+    public function salesNotes(): HasMany
+    {
+        return $this->hasMany(SalesNote::class);
+    }
+
+    public function salesNoteSeries(): HasMany
+    {
+        return $this->hasMany(SalesNoteSeries::class);
+    }
+
+    public function sunatSeries(): HasMany
+    {
+        return $this->hasMany(SunatSeries::class);
+    }
+
+    public function electronicDocuments(): HasMany
+    {
+        return $this->hasMany(ElectronicDocument::class);
+    }
+
+    public function shipmentGuides(): HasMany
+    {
+        return $this->hasMany(ShipmentGuide::class);
     }
 
     public function scopeForCompany(Builder $query, ?int $companyId): Builder

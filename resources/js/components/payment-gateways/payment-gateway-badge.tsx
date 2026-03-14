@@ -15,9 +15,13 @@ interface PaymentGatewayBadgeProps {
 }
 
 export function PaymentGatewayBadge({ gateway, className, showName = false }: PaymentGatewayBadgeProps) {
-    if (!gateway) return <Badge variant="secondary" className={cn(className)}>—</Badge>;
+    if (!gateway) {
+return <Badge variant="secondary" className={cn(className)}>—</Badge>;
+}
+
     const style = GATEWAY_STYLES[gateway.code?.toLowerCase() ?? ''] ?? { variant: 'secondary' as const };
     const text = showName ? (gateway.name || gateway.code) : (style.label ?? gateway.name ?? gateway.code);
+
     return (
         <Badge variant={style.variant} className={cn(className)}>
             {text}

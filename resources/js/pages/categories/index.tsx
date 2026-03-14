@@ -1,17 +1,17 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { FolderTree } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchCategories } from '@/services/category.service';
-import type { Category } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchCategories } from '@/services/category.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Category } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Categorías', href: '/categories' }];
 
@@ -24,6 +24,7 @@ export default function CategoriesIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const data = await fetchCategories({ page, per_page: 15 });
             setResult(Array.isArray(data) ? { data, meta: { current_page: 1, last_page: 1, from: 1, to: data.length, total: data.length, path: '', per_page: 15, links: [] }, links: { first: '', last: '', prev: null, next: null } } as PaginatedResponse<Category> : data as PaginatedResponse<Category>);

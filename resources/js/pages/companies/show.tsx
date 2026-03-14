@@ -1,15 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchCompany } from '@/services/company.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchCompany } from '@/services/company.service';
 import type { BreadcrumbItem } from '@/types';
 
 export default function CompaniesShow() {
@@ -19,9 +19,9 @@ export default function CompaniesShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchCompany(id)
             .then(setCompany)
             .catch(() => toastError('No se pudo cargar la empresa'))
@@ -127,3 +127,4 @@ export default function CompaniesShow() {
         </AppLayout>
     );
 }
+

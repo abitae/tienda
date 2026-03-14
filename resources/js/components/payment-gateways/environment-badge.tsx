@@ -15,6 +15,7 @@ interface EnvironmentBadgeProps {
 export function EnvironmentBadge({ environment, className }: EnvironmentBadgeProps) {
     const variant = ENV_STYLES[environment?.toLowerCase() ?? ''] ?? 'outline';
     const label = environment === 'sandbox' ? 'Sandbox' : environment === 'production' ? 'Producción' : environment;
+
     return (
         <Badge variant={variant} className={cn(className)}>
             {label}

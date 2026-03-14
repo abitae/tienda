@@ -1,15 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchBranch } from '@/services/branch.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchBranch } from '@/services/branch.service';
 import type { BreadcrumbItem } from '@/types';
 
 export default function BranchesShow() {
@@ -19,9 +19,9 @@ export default function BranchesShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchBranch(id)
             .then(setBranch)
             .catch(() => toastError('No se pudo cargar la sucursal'))
@@ -127,3 +127,4 @@ export default function BranchesShow() {
         </AppLayout>
     );
 }
+

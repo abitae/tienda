@@ -23,6 +23,7 @@ class Customer extends Model
         'user_id',
         'first_name',
         'last_name',
+        'business_name',
         'document_type',
         'document_number',
         'email',
@@ -46,6 +47,11 @@ class Customer extends Model
         return $this->belongsTo(Company::class);
     }
 
+    public function account(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CustomerAccount::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -59,6 +65,26 @@ class Customer extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function salesNotes(): HasMany
+    {
+        return $this->hasMany(SalesNote::class);
+    }
+
+    public function electronicDocuments(): HasMany
+    {
+        return $this->hasMany(ElectronicDocument::class);
+    }
+
+    public function shipmentGuides(): HasMany
+    {
+        return $this->hasMany(ShipmentGuide::class);
+    }
+
+    public function displayName(): string
+    {
+        return $this->business_name ?: trim(implode(' ', array_filter([$this->first_name, $this->last_name])));
     }
 
     public function scopeForCompany(Builder $query, ?int $companyId): Builder

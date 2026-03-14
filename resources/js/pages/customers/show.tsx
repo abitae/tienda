@@ -1,15 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { UserCircle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchCustomer } from '@/services/customer.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchCustomer } from '@/services/customer.service';
 import type { BreadcrumbItem } from '@/types';
 
 export default function CustomersShow() {
@@ -19,9 +19,9 @@ export default function CustomersShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchCustomer(id)
             .then(setCustomer)
             .catch(() => toastError('No se pudo cargar el cliente'))
@@ -145,3 +145,4 @@ export default function CustomersShow() {
         </AppLayout>
     );
 }
+

@@ -201,6 +201,122 @@ No hay DELETE (solo soft delete según diseño).
 
 ---
 
+## Sales notes y facturaciÃ³n electrÃ³nica (Fase 6)
+
+| MÃ©todo | Ruta | DescripciÃ³n | Controller / Request / Resource |
+|--------|------|-------------|----------------------------------|
+| GET | `/einvoice-config` | Obtiene la configuraciÃ³n tributaria de la empresa autenticada. | CompanyEinvoiceConfigController@show / CompanyEinvoiceConfigResource |
+| PUT | `/einvoice-config` | Guarda credenciales SOL, certificado y datos fiscales. | UpsertCompanyEinvoiceConfigRequest / CompanyEinvoiceConfigResource |
+| GET | `/sunat-series` | Lista series SUNAT por sucursal. | SunatSeriesController@index / SunatSeriesResource |
+| POST | `/sunat-series` | Crea una serie SUNAT. | StoreSunatSeriesRequest / SunatSeriesResource |
+| PUT | `/sunat-series/{sunat_series}` | Actualiza correlativo o estado de una serie SUNAT. | UpdateSunatSeriesRequest / SunatSeriesResource |
+| GET | `/sales-notes` | Lista notas de venta internas. | SalesNoteController@index / SalesNoteResource |
+| GET | `/sales-notes/{sales_note}` | Detalle de nota de venta con items. | SalesNoteController@show / SalesNoteResource |
+| GET | `/sales-notes/{sales_note}/pdf` | Descarga PDF de la nota de venta. | SalesNoteController@pdf |
+| POST | `/sales-notes/{sales_note}/cancel` | Marca la nota de venta como cancelada. | SalesNoteController@cancel / SalesNoteResource |
+| GET | `/electronic-documents` | Lista comprobantes fiscales emitidos, observados o en cola. | ElectronicDocumentController@index / ElectronicDocumentResource |
+| GET | `/electronic-documents/{electronic_document}` | Detalle de comprobante electrÃ³nico. | ElectronicDocumentController@show / ElectronicDocumentResource |
+| POST | `/electronic-documents/{electronic_document}/retry` | Reencola la emisiÃ³n hacia SUNAT. | ElectronicDocumentController@retry / ElectronicDocumentResource |
+| GET | `/electronic-documents/{electronic_document}/xml` | Descarga XML firmado. | ElectronicDocumentController@xml |
+| GET | `/electronic-documents/{electronic_document}/cdr` | Descarga CDR ZIP. | ElectronicDocumentController@cdr |
+| GET | `/electronic-documents/{electronic_document}/pdf` | Descarga PDF del comprobante. | ElectronicDocumentController@pdf |
+| POST | `/electronic-documents/{electronic_document}/credit-note` | Genera una nota de crÃ©dito total sobre un comprobante aceptado. | CreateCreditNoteRequest / ElectronicDocumentResource |
+
+Notas:
+- `POST /orders` acepta `receipt_type`: `sales_note_only`, `boleta`, `factura`.
+- Todo pedido genera `sales_note`.
+- Si el pago queda aprobado y `receipt_type` es `boleta` o `factura`, el sistema crea `electronic_document` y lo encola para envÃ­o a SUNAT.
+- `factura` exige cliente con `document_type = ruc`, `document_number` de 11 dÃ­gitos y `business_name`.
+
+---
+
+## Reports (Fase 5)
+
+| MÃ©todo | Ruta | DescripciÃ³n | Query params |
+|--------|------|-------------|--------------|
+| GET | `/reports/sales` | Serie diaria de ventas cobradas, ticket promedio y desgloses por estado. | `from_date`, `to_date`, `branch_id`, `payment_status`, `status` |
+| GET | `/reports/orders` | Reporte paginado de pedidos y resumen agregado. | `status`, `payment_status`, `fulfillment_status`, `branch_id`, `customer_id`, `from_date`, `to_date`, `per_page` |
+| GET | `/reports/stock-low` | Productos con stock bajo por sucursal. | `branch_id`, `per_page` |
+| GET | `/reports/top-products` | Ranking de productos por cantidad e ingreso. | `from_date`, `to_date`, `branch_id`, `limit` |
+| GET | `/reports/top-customers` | Ranking de clientes por pedidos y gasto. | `from_date`, `to_date`, `limit` |
+| GET | `/reports/sales-by-branch` | Ventas agregadas por sucursal. | `from_date`, `to_date`, `branch_id` |
+| GET | `/reports/{report}/export/{format}` | Exporta cualquiera de los reportes habilitados en CSV o PDF. | mismos filtros del reporte + `report`, `format` |
+
+**Form Requests:** `SalesReportRequest`, `OrdersReportRequest`, `StockLowReportRequest`, `TopProductsReportRequest`, `TopCustomersReportRequest`, `SalesByBranchReportRequest`, `ReportExportRequest`  
+**Controller:** `ReportController`  
+**Service:** `ReportService`  
+**Gate:** `viewReports`
+
+Respuesta base de reportes:
+
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "filters": {},
+    "summary": {},
+    "data": []
+  },
+  "errors": []
+}
+```
+
+Notas:
+- `orders` y `stock-low` incluyen `meta` para paginaciÃ³n.
+- `export` responde con archivo descargable (`text/csv` o `application/pdf`).
+
+---
+
+## Dashboard (Fase 5)
+
+| MÃ©todo | Ruta | DescripciÃ³n | Query params |
+|--------|------|-------------|--------------|
+| GET | `/dashboard/summary` | Resumen operacional para panel web con KPIs, alertas, chart diario, ventas por sucursal, top productos y pedidos recientes. | `from_date`, `to_date`, `branch_id` |
+
+**Form Request:** `DashboardSummaryRequest`  
+**Controller:** `DashboardController`  
+**Service:** `DashboardService`  
+**Gate:** `viewDashboard`
+
+Respuesta base del dashboard:
+
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "filters": {
+      "from_date": "2026-03-01",
+      "to_date": "2026-03-13",
+      "branch_id": 1
+    },
+    "overview": {
+      "total_sales": 0,
+      "total_orders": 0,
+      "average_ticket": 0,
+      "total_customers": 0,
+      "total_products": 0,
+      "pending_orders_count": 0,
+      "paid_orders_count": 0,
+      "low_stock_products_count": 0
+    },
+    "alerts": [],
+    "sales_chart": [],
+    "sales_breakdown": {
+      "payment_status": [],
+      "order_status": []
+    },
+    "sales_by_branch": [],
+    "top_products": [],
+    "recent_orders": []
+  },
+  "errors": []
+}
+```
+
+---
+
 ## Resumen por recurso
 
 | Recurso | Index | Store | Show | Update | Destroy | Otros |

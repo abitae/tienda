@@ -1,15 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchProduct } from '@/services/product.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchProduct } from '@/services/product.service';
 import type { BreadcrumbItem } from '@/types';
 
 function formatPrice(value: string): string {
@@ -23,9 +23,9 @@ export default function ProductsShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchProduct(id)
             .then(setProduct)
             .catch(() => toastError('No se pudo cargar el producto'))
@@ -163,3 +163,4 @@ export default function ProductsShow() {
         </AppLayout>
     );
 }
+

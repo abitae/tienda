@@ -14,6 +14,7 @@ class BranchResource extends JsonResource
             'company_id' => $this->company_id,
             'name' => $this->name,
             'code' => $this->code,
+            'sunat_establishment_code' => $this->sunat_establishment_code,
             'address' => $this->address,
             'phone' => $this->phone,
             'email' => $this->email,

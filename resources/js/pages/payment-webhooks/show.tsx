@@ -1,18 +1,21 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { Webhook } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { fetchPaymentWebhook } from '@/services/payment-webhook.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
+import { useEffect, useState } from 'react';
 import { PaymentGatewayBadge, WebhookStatusBadge, JsonViewerCard } from '@/components/payment-gateways';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchPaymentWebhook } from '@/services/payment-webhook.service';
+import type { BreadcrumbItem } from '@/types';
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+return '—';
+}
+
     return new Date(value).toLocaleString('es-PE');
 }
 
@@ -23,9 +26,9 @@ export default function PaymentWebhooksShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchPaymentWebhook(id)
             .then(setWebhook)
             .catch(() => toastError('No se pudo cargar'))
@@ -48,6 +51,7 @@ export default function PaymentWebhooksShow() {
             </AppLayout>
         );
     }
+
     if (!webhook) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
@@ -129,3 +133,4 @@ export default function PaymentWebhooksShow() {
         </AppLayout>
     );
 }
+

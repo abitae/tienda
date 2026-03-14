@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { AuthUser } from '@/types/entities';
 import type { PaginatedResponse } from '@/types/api';
+import type { AuthUser } from '@/types/entities';
 
 export interface UserListParams {
     page?: number;
@@ -12,15 +12,24 @@ const defaultLinks = { first: '', last: '', prev: null as string | null, next: n
 
 export async function fetchUsers(params?: UserListParams): Promise<PaginatedResponse<AuthUser>> {
     const res = await apiGet<PaginatedResponse<AuthUser>>('/users', params as Record<string, number | undefined>);
-    if (!res.success) throw new Error(res.message || 'Error al cargar usuarios');
+
+    if (!res.success) {
+throw new Error(res.message || 'Error al cargar usuarios');
+}
+
     const raw = res.data as PaginatedResponse<AuthUser> | undefined;
     const data = Array.isArray(raw?.data) ? raw.data : [];
+
     return { data, meta: raw?.meta ?? defaultMeta, links: raw?.links ?? defaultLinks };
 }
 
 export async function fetchUser(id: number): Promise<AuthUser> {
     const res = await apiGet<AuthUser>(`/users/${id}`);
-    if (!res.success || !res.data) throw new Error(res.message || 'Usuario no encontrado');
+
+    if (!res.success || !res.data) {
+throw new Error(res.message || 'Usuario no encontrado');
+}
+
     return res.data as AuthUser;
 }
 
@@ -44,17 +53,28 @@ export function getKnownRoles(): string[] {
 
 export async function createUser(data: UserFormData): Promise<AuthUser> {
     const res = await apiPost<AuthUser>('/users', data);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al crear usuario');
+
+    if (!res.success || !res.data) {
+throw new Error(res.message || 'Error al crear usuario');
+}
+
     return res.data as AuthUser;
 }
 
 export async function updateUser(id: number, data: Partial<UserFormData>): Promise<AuthUser> {
     const res = await apiPut<AuthUser>(`/users/${id}`, data);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al actualizar usuario');
+
+    if (!res.success || !res.data) {
+throw new Error(res.message || 'Error al actualizar usuario');
+}
+
     return res.data as AuthUser;
 }
 
 export async function deleteUser(id: number): Promise<void> {
     const res = await apiDelete(`/users/${id}`);
-    if (!res.success) throw new Error(res.message || 'Error al eliminar usuario');
+
+    if (!res.success) {
+throw new Error(res.message || 'Error al eliminar usuario');
+}
 }

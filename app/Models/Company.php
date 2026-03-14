@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Company extends Model
@@ -67,6 +68,11 @@ class Company extends Model
         return $this->hasMany(Customer::class, 'company_id');
     }
 
+    public function customerAccounts(): HasMany
+    {
+        return $this->hasMany(CustomerAccount::class, 'company_id');
+    }
+
     public function addresses(): HasMany
     {
         return $this->hasMany(Address::class, 'company_id');
@@ -95,6 +101,36 @@ class Company extends Model
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class, 'company_id');
+    }
+
+    public function einvoiceConfig(): HasOne
+    {
+        return $this->hasOne(CompanyEinvoiceConfig::class);
+    }
+
+    public function salesNotes(): HasMany
+    {
+        return $this->hasMany(SalesNote::class);
+    }
+
+    public function salesNoteSeries(): HasMany
+    {
+        return $this->hasMany(SalesNoteSeries::class);
+    }
+
+    public function sunatSeries(): HasMany
+    {
+        return $this->hasMany(SunatSeries::class);
+    }
+
+    public function electronicDocuments(): HasMany
+    {
+        return $this->hasMany(ElectronicDocument::class);
+    }
+
+    public function shipmentGuides(): HasMany
+    {
+        return $this->hasMany(ShipmentGuide::class);
     }
 
     public function scopeActive(Builder $query): Builder

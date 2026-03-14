@@ -1,38 +1,56 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, Controller } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {
+    ModuleCheckboxField,
+    ModuleField,
+} from '@/components/modules/module-fields';
+import {
+    ModuleForm,
+    ModuleFormActions,
+    ModuleFormSection,
+    ModulePageIntro,
+} from '@/components/modules/module-form';
+import { ServerImageUpload } from '@/components/server-image-upload';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { createCategory, fetchCategories, type CategoryFormData } from '@/services/category.service';
+import AppLayout from '@/layouts/app-layout';
+import { toastError, toastSuccess } from '@/lib/toast';
+import { createCategory, fetchCategories  } from '@/services/category.service';
+import type {CategoryFormData} from '@/services/category.service';
 import { fetchCompanies } from '@/services/company.service';
+import type { BreadcrumbItem } from '@/types';
 import type { Category, Company } from '@/types/entities';
-import { toastSuccess, toastError } from '@/lib/toast';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Categorías', href: '/categories' },
+    { title: 'Categorias', href: '/categories' },
     { title: 'Crear', href: '/categories/create' },
 ];
 
 const schema = z.object({
     company_id: z.number().min(0).optional(),
     parent_id: z.number().nullable().optional(),
-    name: z.string().min(1, 'Nombre requerido').max(255),
-    slug: z.string().max(255).optional().or(z.literal('')),
-    description: z.string().optional().or(z.literal('')),
-    sort_order: z.coerce.number().min(0).optional(),
+    name: z.string().trim().min(1, 'Nombre requerido').max(255),
+    slug: z.string().trim().max(255).optional().or(z.literal('')),
+    description: z.string().trim().optional().or(z.literal('')),
+    image: z.string().trim().max(500).optional().or(z.literal('')),
+    sort_order: z.coerce.number().min(0, 'Debe ser mayor o igual a 0').optional(),
+    seo_title: z.string().trim().max(255).optional().or(z.literal('')),
+    seo_description: z.string().trim().optional().or(z.literal('')),
     is_active: z.boolean().optional(),
 });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.input<typeof schema>;
+type FormSubmitValues = z.output<typeof schema>;
 
 export default function CategoriesCreate() {
     const { props } = usePage<{ auth?: { user?: { company_id?: number | null } } }>();
@@ -46,8 +64,9 @@ export default function CategoriesCreate() {
         control,
         handleSubmit,
         setValue,
+        watch,
         formState: { errors, isSubmitting },
-    } = useForm<FormValues>({
+    } = useForm<FormValues, unknown, FormSubmitValues>({
         resolver: zodResolver(schema),
         defaultValues: {
             company_id: authUser?.company_id ?? 0,
@@ -55,140 +74,207 @@ export default function CategoriesCreate() {
             name: '',
             slug: '',
             description: '',
+            image: '',
             sort_order: 0,
+            seo_title: '',
+            seo_description: '',
             is_active: true,
         },
     });
+    const imageValue = watch('image');
 
     useEffect(() => {
         fetchCategories({ per_page: 500 })
-            .then((r) => {
-                const list = Array.isArray(r) ? r : (r as { data?: Category[] }).data ?? [];
+            .then((response) => {
+                const list = Array.isArray(response)
+                    ? response
+                    : (response as { data?: Category[] }).data ?? [];
                 setCategories(list);
             })
-            .catch(() => toastError('Error al cargar categorías'));
+            .catch(() => toastError('Error al cargar categorias'));
+
         if (isSuperAdmin) {
             fetchCompanies({ per_page: 500 })
-                .then((res) => setCompanies(res.data ?? []))
+                .then((response) => setCompanies(response.data ?? []))
                 .catch(() => toastError('Error al cargar empresas'));
-        } else if (authUser?.company_id) {
+
+            return;
+        }
+
+        if (authUser?.company_id) {
             setValue('company_id', authUser.company_id);
         }
-    }, [isSuperAdmin, authUser?.company_id, setValue]);
+    }, [authUser?.company_id, isSuperAdmin, setValue]);
 
-    async function onSubmit(values: FormValues) {
+    async function onSubmit(values: FormSubmitValues) {
         try {
             const payload: CategoryFormData = {
-                name: values.name,
+                company_id: isSuperAdmin && values.company_id ? values.company_id : undefined,
                 parent_id: values.parent_id ?? undefined,
+                name: values.name,
                 slug: values.slug || undefined,
                 description: values.description || undefined,
+                image: values.image || undefined,
                 sort_order: values.sort_order,
+                seo_title: values.seo_title || undefined,
+                seo_description: values.seo_description || undefined,
                 is_active: values.is_active ?? true,
             };
-            if (isSuperAdmin && values.company_id) payload.company_id = values.company_id;
-            const category = await createCategory(payload);
-            toastSuccess('Categoría creada correctamente.');
+            await createCategory(payload);
+            toastSuccess('Categoria creada correctamente.');
             router.visit('/categories', { preserveScroll: true });
-        } catch (e) {
-            toastError(e instanceof Error ? e.message : 'Error al crear categoría');
+        } catch (error) {
+            toastError(error instanceof Error ? error.message : 'Error al crear categoria');
         }
     }
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Nueva categoría" />
-            <div className="p-4 max-w-xl">
-                <h1 className="text-xl font-semibold mb-4">Nueva categoría</h1>
-                <form onSubmit={handleSubmit(onSubmit)}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Datos de la categoría</CardTitle>
-                            <CardDescription>Nombre, padre (opcional) y estado.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {isSuperAdmin && (
-                                <div className="space-y-2">
-                                    <Label>Empresa *</Label>
+            <Head title="Nueva categoria" />
+            <div className="space-y-6 p-4">
+                <ModulePageIntro
+                    eyebrow="Catalogo"
+                    title="Nueva categoria"
+                    description="Las categorias usan la misma jerarquia visual y de validacion que el resto de maestros del catalogo."
+                />
+                <form onSubmit={handleSubmit(onSubmit)} className="max-w-4xl">
+                    <ModuleForm
+                        title="Ficha de categoria"
+                        description="Define estructura jerarquica, contenido descriptivo y metadata SEO."
+                    >
+                        <ModuleFormSection
+                            title="Estructura"
+                            description="Relaciona la categoria con su empresa y su categoria padre cuando corresponda."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {isSuperAdmin ? (
+                                    <ModuleField label="Empresa" required error={errors.company_id?.message}>
+                                        <Controller
+                                            name="company_id"
+                                            control={control}
+                                            render={({ field }) => (
+                                                <Select
+                                                    value={field.value ? String(field.value) : ''}
+                                                    onValueChange={(value) => field.onChange(value ? Number(value) : 0)}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Seleccione empresa" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {companies.map((company) => (
+                                                            <SelectItem key={company.id} value={String(company.id)}>
+                                                                {company.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        />
+                                    </ModuleField>
+                                ) : null}
+                                <ModuleField label="Categoria padre" error={errors.parent_id?.message}>
                                     <Controller
-                                        name="company_id"
+                                        name="parent_id"
                                         control={control}
                                         render={({ field }) => (
                                             <Select
-                                                value={field.value ? String(field.value) : ''}
-                                                onValueChange={(v) => field.onChange(v ? Number(v) : 0)}
+                                                value={field.value != null ? String(field.value) : 'none'}
+                                                onValueChange={(value) => field.onChange(value === 'none' ? null : Number(value))}
                                             >
-                                                <SelectTrigger><SelectValue placeholder="Seleccione empresa" /></SelectTrigger>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Ninguna" />
+                                                </SelectTrigger>
                                                 <SelectContent>
-                                                    {companies.map((c) => (
-                                                        <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
+                                                    <SelectItem value="none">Ninguna</SelectItem>
+                                                    {categories.map((category) => (
+                                                        <SelectItem key={category.id} value={String(category.id)}>
+                                                            {category.name}
+                                                        </SelectItem>
                                                     ))}
                                                 </SelectContent>
                                             </Select>
                                         )}
                                     />
+                                </ModuleField>
+                                <ModuleField label="Nombre" htmlFor="name" required error={errors.name?.message}>
+                                    <Input id="name" {...register('name')} placeholder="Electronica" />
+                                </ModuleField>
+                                <ModuleField label="Slug" htmlFor="slug" error={errors.slug?.message}>
+                                    <Input id="slug" {...register('slug')} placeholder="electronica" />
+                                </ModuleField>
+                                <div className="md:col-span-2">
+                                    <ModuleField label="Descripcion" htmlFor="description" error={errors.description?.message}>
+                                        <Textarea id="description" {...register('description')} rows={3} className="resize-none" />
+                                    </ModuleField>
                                 </div>
-                            )}
-                            <div className="space-y-2">
-                                <Label>Categoría padre</Label>
+                            </div>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="Presentacion"
+                            description="Recursos visuales y prioridad de despliegue dentro del catalogo."
+                        >
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <ModuleField
+                                    label="Imagen"
+                                    htmlFor="image"
+                                    error={errors.image?.message}
+                                    description="Ruta interna o URL de la imagen principal."
+                                >
+                                    <div className="space-y-3">
+                                        <Input id="image" {...register('image')} placeholder="uploads/categories/archivo.webp" />
+                                        <ServerImageUpload
+                                            label="Imagen de categoria"
+                                            directory="categories"
+                                            value={imageValue}
+                                            onUploaded={(path) => setValue('image', path, { shouldDirty: true, shouldValidate: true })}
+                                        />
+                                    </div>
+                                </ModuleField>
+                                <ModuleField label="Orden" htmlFor="sort_order" error={errors.sort_order?.message}>
+                                    <Input id="sort_order" type="number" min={0} {...register('sort_order')} />
+                                </ModuleField>
+                            </div>
+                        </ModuleFormSection>
+
+                        <ModuleFormSection
+                            title="SEO"
+                            description="Metadata opcional para storefronts y paginas publicas."
+                        >
+                            <div className="grid gap-4">
+                                <ModuleField label="SEO title" htmlFor="seo_title" error={errors.seo_title?.message}>
+                                    <Input id="seo_title" {...register('seo_title')} />
+                                </ModuleField>
+                                <ModuleField
+                                    label="SEO description"
+                                    htmlFor="seo_description"
+                                    error={errors.seo_description?.message}
+                                >
+                                    <Textarea id="seo_description" {...register('seo_description')} rows={3} className="resize-none" />
+                                </ModuleField>
                                 <Controller
-                                    name="parent_id"
+                                    name="is_active"
                                     control={control}
                                     render={({ field }) => (
-                                        <Select
-                                            value={field.value != null ? String(field.value) : 'none'}
-                                            onValueChange={(v) => field.onChange(v === 'none' ? null : Number(v))}
-                                        >
-                                            <SelectTrigger><SelectValue placeholder="Ninguna (raíz)" /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">Ninguna (raíz)</SelectItem>
-                                                {categories.map((c) => (
-                                                    <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <ModuleCheckboxField
+                                            id="is_active"
+                                            label="Categoria activa"
+                                            description="Solo las categorias activas deben mostrarse en listados operativos."
+                                            checked={field.value ?? true}
+                                            onCheckedChange={field.onChange}
+                                        />
                                     )}
                                 />
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="name">Nombre *</Label>
-                                    <Input id="name" {...register('name')} placeholder="Ej. Electrónica" />
-                                    {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="slug">Slug</Label>
-                                    <Input id="slug" {...register('slug')} placeholder="electronica (opcional)" />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="description">Descripción</Label>
-                                <Textarea id="description" {...register('description')} rows={2} className="resize-none" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="sort_order">Orden</Label>
-                                <Input id="sort_order" type="number" min={0} {...register('sort_order')} />
-                            </div>
-                            <Controller
-                                name="is_active"
-                                control={control}
-                                render={({ field }) => (
-                                    <div className="flex items-center gap-2">
-                                        <Checkbox id="is_active" checked={field.value} onCheckedChange={field.onChange} />
-                                        <Label htmlFor="is_active">Activa</Label>
-                                    </div>
-                                )}
-                            />
-                            <div className="flex gap-2 pt-2">
-                                <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Guardando…' : 'Crear categoría'}
-                                </Button>
-                                <Button type="button" variant="outline" onClick={() => router.visit('/categories')}>
-                                    Cancelar
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        </ModuleFormSection>
+
+                        <ModuleFormActions
+                            cancelHref="/categories"
+                            submitLabel="Crear categoria"
+                            submittingLabel="Guardando categoria..."
+                            isSubmitting={isSubmitting}
+                        />
+                    </ModuleForm>
                 </form>
             </div>
         </AppLayout>

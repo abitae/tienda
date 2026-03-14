@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
@@ -13,12 +14,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchOrders } from '@/services/order.service';
-import type { Order } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchOrders } from '@/services/order.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Order } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pedidos', href: '/orders' }];
 
@@ -28,6 +28,7 @@ function formatCurrency(value: string): string {
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
     pending: 'secondary',
+    pending_payment: 'outline',
     confirmed: 'default',
     processing: 'default',
     shipped: 'default',
@@ -51,6 +52,7 @@ export default function OrdersIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const data = await fetchOrders({ page, per_page: 15 });
             setResult(data);
@@ -87,17 +89,32 @@ export default function OrdersIndex() {
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Nº</TableHead>
+                                            <TableHead>No.</TableHead>
+                                            <TableHead>Canal</TableHead>
+                                            <TableHead>Cliente</TableHead>
                                             <TableHead>Estado</TableHead>
                                             <TableHead>Pago</TableHead>
                                             <TableHead className="text-right">Total</TableHead>
-                                            <TableHead className="text-right">Acción</TableHead>
+                                            <TableHead className="text-right">Accion</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {(result?.data ?? []).map((order) => (
+                                        {(result.data ?? []).map((order) => (
                                             <TableRow key={order.id}>
                                                 <TableCell className="font-medium">{order.order_number}</TableCell>
+                                                <TableCell>
+                                                    <Badge variant={order.user_id ? 'outline' : 'default'}>
+                                                        {order.user_id ? 'Panel' : 'Tienda'}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="min-w-[180px]">
+                                                        <p className="font-medium text-slate-900">
+                                                            {order.customer?.business_name || `${order.customer?.first_name ?? ''} ${order.customer?.last_name ?? ''}`.trim() || 'Cliente web'}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">{order.receipt_type || 'sales_note_only'}</p>
+                                                    </div>
+                                                </TableCell>
                                                 <TableCell>
                                                     <Badge variant={statusVariant[order.status] ?? 'secondary'}>
                                                         {order.status}
@@ -118,21 +135,21 @@ export default function OrdersIndex() {
                                         ))}
                                     </TableBody>
                                 </Table>
-                                {meta && meta.last_page > 1 && (
+                                {meta && meta.last_page > 1 ? (
                                     <div className="mt-4 flex items-center justify-between">
                                         <p className="text-sm text-muted-foreground">
                                             Mostrando {meta.from ?? 0} a {meta.to ?? 0} de {meta.total}
                                         </p>
                                         <div className="flex gap-2">
-                                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                                            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
                                                 Anterior
                                             </Button>
-                                            <Button variant="outline" size="sm" disabled={page >= meta.last_page} onClick={() => setPage((p) => p + 1)}>
+                                            <Button variant="outline" size="sm" disabled={page >= meta.last_page} onClick={() => setPage((current) => current + 1)}>
                                                 Siguiente
                                             </Button>
                                         </div>
                                     </div>
-                                )}
+                                ) : null}
                             </>
                         ) : (
                             <Empty>
@@ -142,7 +159,7 @@ export default function OrdersIndex() {
                                     </EmptyMedia>
                                     <EmptyTitle>No hay pedidos</EmptyTitle>
                                     <EmptyDescription>
-                                        Los pedidos aparecerán aquí cuando se realicen ventas.
+                                        Los pedidos apareceran aqui cuando se realicen ventas.
                                     </EmptyDescription>
                                 </EmptyHeader>
                             </Empty>

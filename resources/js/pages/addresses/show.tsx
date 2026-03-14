@@ -1,16 +1,16 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchAddress } from '@/services/address.service';
-import type { Address } from '@/types/entities';
-import { useRouteId } from '@/lib/use-route-id';
+import AppLayout from '@/layouts/app-layout';
 import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchAddress } from '@/services/address.service';
+import type { BreadcrumbItem } from '@/types';
+import type { Address } from '@/types/entities';
 
 export default function AddressesShow() {
     const id = useRouteId(1);
@@ -19,9 +19,9 @@ export default function AddressesShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
+
         fetchAddress(id)
             .then(setAddress)
             .catch(() => toastError('Error al cargar dirección'))
@@ -107,3 +107,4 @@ export default function AddressesShow() {
         </AppLayout>
     );
 }
+

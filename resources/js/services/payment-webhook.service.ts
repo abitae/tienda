@@ -1,7 +1,6 @@
-import { apiGet } from '@/lib/api';
-import type { PaymentWebhook } from '@/types/entities';
+import { apiGet, normalizePaginated, requireData, sanitizeParams } from '@/lib/api';
 import type { PaginatedResponse } from '@/types/api';
-import type { ApiResponse } from '@/types/api';
+import type { PaymentWebhook } from '@/types/entities';
 
 export interface PaymentWebhookListParams {
     page?: number;
@@ -12,13 +11,13 @@ export interface PaymentWebhookListParams {
 }
 
 export async function fetchPaymentWebhooks(params?: PaymentWebhookListParams): Promise<PaginatedResponse<PaymentWebhook>> {
-    const res = await apiGet<ApiResponse & { data: PaginatedResponse<PaymentWebhook> }>('/payment-webhooks', params as Record<string, unknown>);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al cargar webhooks');
-    return res.data as PaginatedResponse<PaymentWebhook>;
+    const res = await apiGet<PaginatedResponse<PaymentWebhook> | PaymentWebhook[]>('/payment-webhooks', sanitizeParams(params));
+
+    return normalizePaginated(res, 'Error al cargar webhooks');
 }
 
 export async function fetchPaymentWebhook(id: number): Promise<PaymentWebhook> {
-    const res = await apiGet<ApiResponse & { data: PaymentWebhook }>(`/payment-webhooks/${id}`);
-    if (!res.success || !res.data) throw new Error(res.message || 'No encontrado');
-    return res.data as PaymentWebhook;
+    const res = await apiGet<PaymentWebhook>(`/payment-webhooks/${id}`);
+
+    return requireData(res, 'No encontrado');
 }

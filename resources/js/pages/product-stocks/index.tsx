@@ -1,9 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { Package, Warehouse } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
@@ -13,14 +15,13 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { fetchProductStocks, type ProductStockRow } from '@/services/product-stock.service';
-import { fetchBranches } from '@/services/branch.service';
-import type { Branch } from '@/types/entities';
-import type { PaginatedResponse } from '@/types/api';
 import AppLayout from '@/layouts/app-layout';
+import { fetchBranches } from '@/services/branch.service';
+import { fetchProductStocks  } from '@/services/product-stock.service';
+import type {ProductStockRow} from '@/services/product-stock.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaginatedResponse } from '@/types/api';
+import type { Branch } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Stock por sucursal', href: '/product-stocks' }];
 
@@ -35,9 +36,14 @@ export default function ProductStocksIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const params: { page: number; per_page: number; branch_id?: number } = { page, per_page: 15 };
-            if (branchId !== '') params.branch_id = branchId;
+
+            if (branchId !== '') {
+params.branch_id = branchId;
+}
+
             const data = await fetchProductStocks(params);
             setResult(data);
         } catch (e) {
@@ -63,6 +69,7 @@ export default function ProductStocksIndex() {
     function isLowStock(row: ProductStockRow): boolean {
         const min = row.min_stock ?? 0;
         const stock = row.stock ?? 0;
+
         return min > 0 && stock <= min;
     }
 

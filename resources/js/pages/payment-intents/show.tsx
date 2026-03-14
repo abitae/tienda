@@ -1,19 +1,22 @@
 import { Head, Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 import { Receipt } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCallback, useEffect, useState } from 'react';
+import { JsonViewerCard, PaymentGatewayBadge, PaymentIntentStatusBadge } from '@/components/payment-gateways';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchPaymentIntent, refreshPaymentIntentStatus } from '@/services/payment-intent.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastSuccess, toastError } from '@/lib/toast';
 import AppLayout from '@/layouts/app-layout';
+import { toastError, toastSuccess } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchPaymentIntent, refreshPaymentIntentStatus } from '@/services/payment-intent.service';
 import type { BreadcrumbItem } from '@/types';
-import { PaymentGatewayBadge, PaymentIntentStatusBadge, JsonViewerCard } from '@/components/payment-gateways';
 import type { PaymentIntent } from '@/types/entities';
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+        return '-';
+    }
+
     return new Date(value).toLocaleString('es-PE');
 }
 
@@ -27,26 +30,33 @@ export default function PaymentIntentsShow() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
-    const load = () => {
-        if (!id) return;
+    const load = useCallback(() => {
+        if (!id) {
+            return;
+        }
+
         setLoading(true);
         fetchPaymentIntent(id)
             .then(setIntent)
             .catch(() => toastError('No se pudo cargar el intent'))
             .finally(() => setLoading(false));
-    };
+    }, [id]);
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
-        load();
-    }, [id]);
 
-    const handleRefreshStatus = async () => {
-        if (!id) return;
+        load();
+    }, [id, load]);
+
+    async function handleRefreshStatus() {
+        if (!id) {
+            return;
+        }
+
         setRefreshing(true);
+
         try {
             const updated = await refreshPaymentIntentStatus(id);
             setIntent(updated);
@@ -56,7 +66,7 @@ export default function PaymentIntentsShow() {
         } finally {
             setRefreshing(false);
         }
-    };
+    }
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Payment intents', href: '/payment-intents' },
@@ -74,6 +84,7 @@ export default function PaymentIntentsShow() {
             </AppLayout>
         );
     }
+
     if (!intent) {
         return (
             <AppLayout breadcrumbs={breadcrumbs}>
@@ -106,21 +117,21 @@ export default function PaymentIntentsShow() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={handleRefreshStatus} disabled={refreshing}>
+                        <Button variant="outline" size="sm" onClick={() => void handleRefreshStatus()} disabled={refreshing}>
                             {refreshing ? 'Actualizando...' : 'Actualizar estado'}
                         </Button>
                         <Button variant="outline" asChild>
                             <Link href="/payment-intents">Volver</Link>
                         </Button>
-                        {intent.order_id && (
+                        {intent.order_id ? (
                             <Button asChild>
                                 <Link href={`/orders/${intent.order_id}`}>Ver pedido</Link>
                             </Button>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 xl:grid-cols-2">
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">Resumen</CardTitle>
@@ -138,28 +149,44 @@ export default function PaymentIntentsShow() {
                                 <span className="font-medium">{formatCurrency(intent.amount, intent.currency)}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Método</span>
-                                <span>{intent.payment_method ?? '—'}</span>
+                                <span className="text-muted-foreground">Metodo</span>
+                                <span>{intent.payment_method ?? '-'}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Referencia proveedor</span>
-                                <span className="font-mono text-xs">{intent.provider_reference ?? '—'}</span>
+                                <span className="font-mono text-xs">{intent.provider_reference ?? '-'}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Provider payment ID</span>
-                                <span className="font-mono text-xs">{intent.provider_payment_id ?? '—'}</span>
+                                <span className="font-mono text-xs">{intent.provider_payment_id ?? '-'}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Provider checkout ID</span>
-                                <span className="font-mono text-xs">{intent.provider_checkout_id ?? '—'}</span>
+                                <span className="font-mono text-xs">{intent.provider_checkout_id ?? '-'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Evento proveedor</span>
+                                <span className="font-mono text-xs">{intent.provider_event ?? '-'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Estado proveedor</span>
+                                <span>{intent.provider_status ?? '-'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Decline code</span>
+                                <span className="font-mono text-xs">{intent.decline_code ?? '-'}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Idempotency key</span>
-                                <span className="font-mono text-xs truncate max-w-[180px]">{intent.idempotency_key ?? '—'}</span>
+                                <span className="font-mono text-xs truncate max-w-[180px]">{intent.idempotency_key ?? '-'}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Expira</span>
                                 <span>{formatDate(intent.expires_at)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Ultimo webhook</span>
+                                <span>{formatDate(intent.last_webhook_at)}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Pagado</span>
@@ -172,6 +199,23 @@ export default function PaymentIntentsShow() {
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Cancelado</span>
                                 <span>{formatDate(intent.cancelled_at)}</span>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Mensajes del proveedor</CardTitle>
+                            <CardDescription>Mensajes utiles para soporte y conciliacion.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4 text-sm">
+                            <div>
+                                <p className="text-muted-foreground">Merchant message</p>
+                                <p className="mt-1">{intent.merchant_message ?? '-'}</p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground">User message</p>
+                                <p className="mt-1">{intent.user_message ?? '-'}</p>
                             </div>
                         </CardContent>
                     </Card>

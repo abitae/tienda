@@ -1,6 +1,6 @@
-import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { Product } from '@/types/entities';
+import { apiDelete, apiGet, apiPost, apiPut, normalizePaginated, requireData, sanitizeParams } from '@/lib/api';
 import type { PaginatedResponse } from '@/types/api';
+import type { Product } from '@/types/entities';
 
 export interface ProductListParams {
     page?: number;
@@ -12,23 +12,16 @@ export interface ProductListParams {
     search?: string;
 }
 
-const defaultMeta = { current_page: 1, from: null, last_page: 1, path: '', per_page: 15, to: null, total: 0, links: [] as { url: string | null; label: string; active: boolean }[] };
-const defaultLinks = { first: '', last: '', prev: null as string | null, next: null as string | null };
-
 export async function fetchProducts(params?: ProductListParams): Promise<PaginatedResponse<Product>> {
-    const res = await apiGet<PaginatedResponse<Product> | { success?: boolean; message?: string; data?: unknown }>('/products', params as Record<string, unknown>);
-    if (!(res as { success?: boolean }).success) throw new Error((res as { message?: string }).message || 'Error al cargar productos');
-    const raw = (res as { data?: PaginatedResponse<Product> | Product[] }).data;
-    const data: Product[] = Array.isArray(raw?.data) ? (raw as PaginatedResponse<Product>).data : (Array.isArray(raw) ? (raw as Product[]) : []);
-    const meta = raw && typeof raw === 'object' && 'meta' in raw ? (raw as PaginatedResponse<Product>).meta : defaultMeta;
-    const links = raw && typeof raw === 'object' && 'links' in raw ? (raw as PaginatedResponse<Product>).links : defaultLinks;
-    return { data, meta, links };
+    const res = await apiGet<PaginatedResponse<Product> | Product[]>('/products', sanitizeParams(params));
+
+    return normalizePaginated(res, 'Error al cargar productos');
 }
 
 export async function fetchProduct(id: number): Promise<Product> {
     const res = await apiGet<Product>(`/products/${id}`);
-    if (!res.success || !res.data) throw new Error(res.message || 'Producto no encontrado');
-    return res.data as Product;
+
+    return requireData(res, 'Producto no encontrado');
 }
 
 export interface ProductFormData {
@@ -40,6 +33,7 @@ export interface ProductFormData {
     description?: string | null;
     sku: string;
     barcode?: string | null;
+    brand_id?: number | null;
     brand?: string | null;
     price: number;
     sale_price?: number | null;
@@ -58,21 +52,27 @@ export interface ProductFormData {
     seo_title?: string | null;
     seo_description?: string | null;
     tag_ids?: number[] | null;
+    images?: Array<{
+        image_path: string;
+        alt_text?: string | null;
+        sort_order?: number;
+        is_main?: boolean;
+    }>;
 }
 
 export async function createProduct(payload: ProductFormData): Promise<Product> {
     const res = await apiPost<Product>('/products', payload);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al crear producto');
-    return res.data as Product;
+
+    return requireData(res, 'Error al crear producto');
 }
 
 export async function updateProduct(id: number, payload: Partial<ProductFormData>): Promise<Product> {
     const res = await apiPut<Product>(`/products/${id}`, payload);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al actualizar producto');
-    return res.data as Product;
+
+    return requireData(res, 'Error al actualizar producto');
 }
 
 export async function deleteProduct(id: number): Promise<void> {
-    const res = await apiDelete(`/products/${id}`);
-    if (!res.success) throw new Error(res.message || 'Error al eliminar producto');
+    const res = await apiDelete<true>(`/products/${id}`);
+    requireData(res, 'Error al eliminar producto');
 }

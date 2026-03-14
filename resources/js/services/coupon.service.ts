@@ -1,9 +1,6 @@
-import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { Coupon } from '@/types/entities';
+import { apiDelete, apiGet, apiPost, apiPut, normalizePaginated, requireData, sanitizeParams } from '@/lib/api';
 import type { PaginatedResponse } from '@/types/api';
-
-const defaultMeta = { current_page: 1, from: null, last_page: 1, path: '', per_page: 15, to: null, total: 0, links: [] as { url: string | null; label: string; active: boolean }[] };
-const defaultLinks = { first: '', last: '', prev: null as string | null, next: null as string | null };
+import type { Coupon } from '@/types/entities';
 
 export interface CouponListParams {
     page?: number;
@@ -11,19 +8,15 @@ export interface CouponListParams {
 }
 
 export async function fetchCoupons(params?: CouponListParams): Promise<PaginatedResponse<Coupon>> {
-    const res = await apiGet<PaginatedResponse<Coupon> | { success?: boolean; message?: string; data?: unknown }>('/coupons', params as Record<string, number | undefined>);
-    if (!(res as { success?: boolean }).success) throw new Error((res as { message?: string }).message || 'Error al cargar cupones');
-    const raw = (res as { data?: PaginatedResponse<Coupon> | Coupon[] }).data;
-    const data: Coupon[] = Array.isArray(raw?.data) ? (raw as PaginatedResponse<Coupon>).data : (Array.isArray(raw) ? (raw as Coupon[]) : []);
-    const meta = raw && typeof raw === 'object' && 'meta' in raw ? (raw as PaginatedResponse<Coupon>).meta : defaultMeta;
-    const links = raw && typeof raw === 'object' && 'links' in raw ? (raw as PaginatedResponse<Coupon>).links : defaultLinks;
-    return { data, meta, links };
+    const res = await apiGet<PaginatedResponse<Coupon> | Coupon[]>('/coupons', sanitizeParams(params));
+
+    return normalizePaginated(res, 'Error al cargar cupones');
 }
 
 export async function fetchCoupon(id: number): Promise<Coupon> {
     const res = await apiGet<Coupon>(`/coupons/${id}`);
-    if (!res.success || !res.data) throw new Error((res as { message?: string }).message || 'Cupón no encontrado');
-    return res.data as Coupon;
+
+    return requireData(res, 'Cupon no encontrado');
 }
 
 export interface CouponFormData {
@@ -41,17 +34,17 @@ export interface CouponFormData {
 
 export async function createCoupon(data: CouponFormData): Promise<Coupon> {
     const res = await apiPost<Coupon>('/coupons', data);
-    if (!res.success || !res.data) throw new Error((res as { message?: string }).message || 'Error al crear cupón');
-    return res.data as Coupon;
+
+    return requireData(res, 'Error al crear cupon');
 }
 
 export async function updateCoupon(id: number, data: Partial<CouponFormData>): Promise<Coupon> {
     const res = await apiPut<Coupon>(`/coupons/${id}`, data);
-    if (!res.success || !res.data) throw new Error((res as { message?: string }).message || 'Error al actualizar cupón');
-    return res.data as Coupon;
+
+    return requireData(res, 'Error al actualizar cupon');
 }
 
 export async function deleteCoupon(id: number): Promise<void> {
-    const res = await apiDelete(`/coupons/${id}`);
-    if (!res.success) throw new Error((res as { message?: string }).message || 'Error al eliminar cupón');
+    const res = await apiDelete<true>(`/coupons/${id}`);
+    requireData(res, 'Error al eliminar cupon');
 }

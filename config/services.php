@@ -35,4 +35,27 @@ return [
         ],
     ],
 
+    'mercadopago' => [
+        'base_url' => env('MERCADOPAGO_BASE_URL', 'https://api.mercadopago.com'),
+        'timeout' => env('MERCADOPAGO_TIMEOUT', 15),
+    ],
+
+    'culqi' => [
+        'base_url' => env('CULQI_BASE_URL', 'https://api.culqi.com/v2'),
+        'checkout_script_url' => env('CULQI_CHECKOUT_SCRIPT_URL', 'https://js.culqi.com/checkout-js'),
+        'timeout' => env('CULQI_TIMEOUT', 15),
+    ],
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
+    'facebook' => [
+        'client_id' => env('FACEBOOK_CLIENT_ID'),
+        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'redirect' => env('FACEBOOK_REDIRECT_URI'),
+    ],
+
 ];

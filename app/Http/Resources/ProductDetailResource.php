@@ -22,6 +22,7 @@ class ProductDetailResource extends JsonResource
             'requires_shipping' => $this->requires_shipping,
             'seo_title' => $this->seo_title,
             'seo_description' => $this->seo_description,
+            'has_images' => $this->relationLoaded('images') ? $this->images->isNotEmpty() : $this->images()->exists(),
         ]);
     }
 }

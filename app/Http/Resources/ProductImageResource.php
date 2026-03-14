@@ -13,6 +13,11 @@ class ProductImageResource extends JsonResource
             'id' => $this->id,
             'product_id' => $this->product_id,
             'image_path' => $this->image_path,
+            'url' => $this->image_path
+                ? (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://') || str_starts_with($this->image_path, '/')
+                    ? $this->image_path
+                    : asset('storage/'.$this->image_path))
+                : null,
             'alt_text' => $this->alt_text,
             'sort_order' => $this->sort_order,
             'is_main' => $this->is_main,

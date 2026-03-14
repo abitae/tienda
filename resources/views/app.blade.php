@@ -40,7 +40,12 @@
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
 
         @viteReactRefresh
-        @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @php
+            $componentPath = str_starts_with($page['component'], 'storefront/')
+                ? 'resources/js/storefront/pages/' . str_replace('storefront/', '', $page['component']) . '.tsx'
+                : "resources/js/pages/{$page['component']}.tsx";
+        @endphp
+        @vite(['resources/js/app.tsx', $componentPath])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">

@@ -64,13 +64,38 @@ class PaymentIntentController extends Controller
         $this->authorize('view', $payment_intent);
         $config = $payment_intent->companyPaymentGateway;
         $gateway = $this->factory->make($payment_intent->paymentGateway);
-        $result = $gateway->getPaymentStatus($payment_intent->provider_reference ?? '', $config);
+        $reference = $payment_intent->provider_payment_id ?: $payment_intent->provider_reference ?? '';
+        $result = $gateway->getPaymentStatus($reference, $config);
         if ($result['success'] && isset($result['status'])) {
             $status = $result['status'];
-            if (in_array($status, ['approved', 'paid'], true)) {
-                $this->orchestrator->confirmPaymentFromProvider($payment_intent, array_merge($result, ['status' => \App\Enums\PaymentIntentStatus::APPROVED]));
-            } elseif (in_array($status, ['failed', 'rejected'], true)) {
-                $payment_intent->update(['status' => \App\Enums\PaymentIntentStatus::FAILED, 'failed_at' => now()]);
+            if (in_array($status, ['failed', 'rejected'], true)) {
+                $payment_intent->update([
+                    'status' => \App\Enums\PaymentIntentStatus::FAILED,
+                    'failed_at' => now(),
+                    'provider_status' => $result['provider_status'] ?? $status,
+                    'decline_code' => $result['decline_code'] ?? $payment_intent->decline_code,
+                    'merchant_message' => $result['merchant_message'] ?? $result['message'] ?? $payment_intent->merchant_message,
+                    'user_message' => $result['user_message'] ?? $payment_intent->user_message,
+                    'response_payload' => array_merge($payment_intent->response_payload ?? [], $result),
+                ]);
+            } elseif (in_array($status, ['cancelled'], true)) {
+                $payment_intent->update([
+                    'status' => \App\Enums\PaymentIntentStatus::CANCELLED,
+                    'cancelled_at' => now(),
+                    'provider_status' => $result['provider_status'] ?? $status,
+                    'decline_code' => $result['decline_code'] ?? $payment_intent->decline_code,
+                    'merchant_message' => $result['merchant_message'] ?? $result['message'] ?? $payment_intent->merchant_message,
+                    'user_message' => $result['user_message'] ?? $payment_intent->user_message,
+                    'response_payload' => array_merge($payment_intent->response_payload ?? [], $result),
+                ]);
+            } else {
+                $payment_intent->update([
+                    'provider_status' => $result['provider_status'] ?? $payment_intent->provider_status,
+                    'decline_code' => $result['decline_code'] ?? $payment_intent->decline_code,
+                    'merchant_message' => $result['merchant_message'] ?? $payment_intent->merchant_message,
+                    'user_message' => $result['user_message'] ?? $payment_intent->user_message,
+                    'response_payload' => array_merge($payment_intent->response_payload ?? [], ['last_status_poll' => $result]),
+                ]);
             }
         }
         $payment_intent->refresh();

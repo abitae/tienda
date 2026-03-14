@@ -10,8 +10,14 @@ interface JsonViewerCardProps {
 
 function formatJson(value: unknown): string {
     try {
-        if (value === null || value === undefined) return '—';
-        if (typeof value === 'object') return JSON.stringify(value, null, 2);
+        if (value === null || value === undefined) {
+return '—';
+}
+
+        if (typeof value === 'object') {
+return JSON.stringify(value, null, 2);
+}
+
         return String(value);
     } catch {
         return String(value);

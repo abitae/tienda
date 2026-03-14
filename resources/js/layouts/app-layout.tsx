@@ -1,8 +1,8 @@
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuthOptional } from '@/contexts/AuthContext';
 import { useSyncInertiaAuth } from '@/hooks/use-sync-inertia-auth';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { AppLayoutProps } from '@/types';
-import { useAuthOptional } from '@/contexts/AuthContext';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default ({ children, breadcrumbs, ...props }: AppLayoutProps) => {
     useSyncInertiaAuth();

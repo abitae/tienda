@@ -1,16 +1,16 @@
 import { Head } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { CreditCard } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useCallback, useEffect, useState } from 'react';
 import { PaymentGatewayBadge } from '@/components/payment-gateways';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { fetchPaymentGateways } from '@/services/payment-gateway.service';
-import type { PaymentGateway } from '@/types/entities';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { fetchPaymentGateways } from '@/services/payment-gateway.service';
 import type { BreadcrumbItem } from '@/types';
+import type { PaymentGateway } from '@/types/entities';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pasarelas de pago', href: '/payment-gateways' }];
 
@@ -22,6 +22,7 @@ export default function PaymentGatewaysIndex() {
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
+
         try {
             const data = await fetchPaymentGateways();
             setList(Array.isArray(data) ? data : []);

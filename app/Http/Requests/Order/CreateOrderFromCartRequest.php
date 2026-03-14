@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Order;
 
+use App\Enums\ReceiptType;
 use App\Models\Order;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,7 @@ class CreateOrderFromCartRequest extends FormRequest
             'shipping_address_text' => ['nullable', 'string'],
             'billing_address_text' => ['nullable', 'string'],
             'payment_method' => ['nullable', 'string', 'max:50'],
+            'receipt_type' => ['nullable', 'string', Rule::in(ReceiptType::values())],
         ];
     }
 }

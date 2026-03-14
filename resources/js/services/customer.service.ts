@@ -1,6 +1,6 @@
-import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { Customer } from '@/types/entities';
+import { apiGet, apiPost, apiPut, normalizePaginated, requireData, sanitizeParams } from '@/lib/api';
 import type { PaginatedResponse } from '@/types/api';
+import type { Customer } from '@/types/entities';
 
 export interface CustomerListParams {
     page?: number;
@@ -9,23 +9,16 @@ export interface CustomerListParams {
     active_only?: boolean;
 }
 
-const defaultMeta = { current_page: 1, from: null, last_page: 1, path: '', per_page: 15, to: null, total: 0, links: [] as { url: string | null; label: string; active: boolean }[] };
-const defaultLinks = { first: '', last: '', prev: null as string | null, next: null as string | null };
-
 export async function fetchCustomers(params?: CustomerListParams): Promise<PaginatedResponse<Customer>> {
-    const res = await apiGet<PaginatedResponse<Customer> | { success?: boolean; message?: string; data?: unknown }>('/customers', params as Record<string, unknown>);
-    if (!(res as { success?: boolean }).success) throw new Error((res as { message?: string }).message || 'Error al cargar clientes');
-    const raw = (res as { data?: PaginatedResponse<Customer> | Customer[] }).data;
-    const data: Customer[] = Array.isArray(raw?.data) ? (raw as PaginatedResponse<Customer>).data : (Array.isArray(raw) ? (raw as Customer[]) : []);
-    const meta = raw && typeof raw === 'object' && 'meta' in raw ? (raw as PaginatedResponse<Customer>).meta : defaultMeta;
-    const links = raw && typeof raw === 'object' && 'links' in raw ? (raw as PaginatedResponse<Customer>).links : defaultLinks;
-    return { data, meta, links };
+    const res = await apiGet<PaginatedResponse<Customer> | Customer[]>('/customers', sanitizeParams(params));
+
+    return normalizePaginated(res, 'Error al cargar clientes');
 }
 
 export async function fetchCustomer(id: number): Promise<Customer> {
     const res = await apiGet<Customer>(`/customers/${id}`);
-    if (!res.success || !res.data) throw new Error(res.message || 'Cliente no encontrado');
-    return res.data as Customer;
+
+    return requireData(res, 'Cliente no encontrado');
 }
 
 export interface CustomerFormData {
@@ -44,12 +37,12 @@ export interface CustomerFormData {
 
 export async function createCustomer(data: CustomerFormData): Promise<Customer> {
     const res = await apiPost<Customer>('/customers', data);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al crear cliente');
-    return res.data as Customer;
+
+    return requireData(res, 'Error al crear cliente');
 }
 
 export async function updateCustomer(id: number, data: Partial<CustomerFormData>): Promise<Customer> {
     const res = await apiPut<Customer>(`/customers/${id}`, data);
-    if (!res.success || !res.data) throw new Error(res.message || 'Error al actualizar cliente');
-    return res.data as Customer;
+
+    return requireData(res, 'Error al actualizar cliente');
 }

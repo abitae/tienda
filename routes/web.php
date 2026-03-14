@@ -1,5 +1,12 @@
 <?php
 
+use App\Http\Controllers\Web\StorefrontController;
+use App\Http\Controllers\Web\StorefrontCartController;
+use App\Http\Controllers\Web\StorefrontCheckoutController;
+use App\Http\Controllers\Web\StorefrontAuthController;
+use App\Http\Controllers\Web\StorefrontPasswordController;
+use App\Http\Controllers\Web\StorefrontSocialiteController;
+use App\Http\Controllers\Web\StorefrontAccountController;
 use App\Http\Controllers\SessionTokenController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -8,7 +15,58 @@ Route::inertia('/', 'welcome', [
     'canRegister' => Features::enabled(Features::registration()),
 ])->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::prefix('tienda')->group(function () {
+    Route::get('/', [StorefrontController::class, 'home'])->name('storefront.home');
+    Route::get('/catalogo', [StorefrontController::class, 'catalog'])->name('storefront.catalog');
+    Route::get('/buscar', [StorefrontController::class, 'catalog'])->name('storefront.search');
+    Route::get('/ofertas', [StorefrontController::class, 'offers'])->name('storefront.offers');
+    Route::get('/marcas', [StorefrontController::class, 'brands'])->name('storefront.brands');
+    Route::get('/marcas/{slug}', [StorefrontController::class, 'brand'])->name('storefront.brand');
+    Route::get('/productos/{slug}', [StorefrontController::class, 'product'])->name('storefront.product');
+    Route::get('/carrito', [StorefrontController::class, 'cart'])->name('storefront.cart');
+    Route::get('/checkout', [StorefrontController::class, 'checkout'])->name('storefront.checkout');
+    Route::get('/pedidos/{order}/pendiente-pago', [StorefrontCheckoutController::class, 'showPendingOrder'])->name('storefront.pending-order.show');
+
+    Route::middleware('guest:customer')->group(function () {
+        Route::get('/login', [StorefrontAuthController::class, 'loginPage'])->name('storefront.login');
+        Route::post('/login', [StorefrontAuthController::class, 'login'])->name('storefront.login.store');
+        Route::get('/registro', [StorefrontAuthController::class, 'registerPage'])->name('storefront.register');
+        Route::post('/registro', [StorefrontAuthController::class, 'register'])->name('storefront.register.store');
+        Route::get('/olvide-contrasena', [StorefrontPasswordController::class, 'forgotPasswordPage'])->name('storefront.password.request');
+        Route::post('/olvide-contrasena', [StorefrontPasswordController::class, 'sendResetLink'])->name('storefront.password.email');
+        Route::get('/restablecer-contrasena/{token}', [StorefrontPasswordController::class, 'resetPasswordPage'])->name('storefront.password.reset');
+        Route::post('/restablecer-contrasena', [StorefrontPasswordController::class, 'resetPassword'])->name('storefront.password.update');
+    });
+
+    Route::get('/auth/{provider}/redirect', [StorefrontSocialiteController::class, 'redirect'])->name('storefront.social.redirect');
+    Route::get('/auth/{provider}/callback', [StorefrontSocialiteController::class, 'callback'])->name('storefront.social.callback');
+    Route::post('/logout', [StorefrontAuthController::class, 'logout'])->middleware('auth:customer')->name('storefront.logout');
+
+    Route::middleware('auth:customer')->prefix('mi-cuenta')->group(function () {
+        Route::get('/', [StorefrontAccountController::class, 'dashboard'])->name('storefront.account.dashboard');
+        Route::get('/perfil', [StorefrontAccountController::class, 'profile'])->name('storefront.account.profile');
+        Route::patch('/perfil', [StorefrontAccountController::class, 'updateProfile'])->name('storefront.account.profile.update');
+        Route::get('/direcciones', [StorefrontAccountController::class, 'addresses'])->name('storefront.account.addresses');
+        Route::post('/direcciones', [StorefrontAccountController::class, 'storeAddress'])->name('storefront.account.addresses.store');
+        Route::patch('/direcciones/{addressId}', [StorefrontAccountController::class, 'updateAddress'])->name('storefront.account.addresses.update');
+        Route::delete('/direcciones/{addressId}', [StorefrontAccountController::class, 'destroyAddress'])->name('storefront.account.addresses.destroy');
+        Route::get('/pedidos', [StorefrontAccountController::class, 'orders'])->name('storefront.account.orders');
+        Route::get('/pedidos/{orderId}', [StorefrontAccountController::class, 'order'])->name('storefront.account.orders.show');
+    });
+
+    Route::prefix('api')->group(function () {
+        Route::get('/cart', [StorefrontCartController::class, 'show'])->name('storefront.api.cart.show');
+        Route::post('/cart/items', [StorefrontCartController::class, 'addItem'])->name('storefront.api.cart.items.store');
+        Route::patch('/cart/items/{cartItem}', [StorefrontCartController::class, 'updateItem'])->name('storefront.api.cart.items.update');
+        Route::delete('/cart/items/{cartItem}', [StorefrontCartController::class, 'removeItem'])->name('storefront.api.cart.items.destroy');
+        Route::delete('/cart', [StorefrontCartController::class, 'clear'])->name('storefront.api.cart.clear');
+        Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])->name('storefront.api.checkout.store');
+        Route::post('/orders/{order}/payment-intents', [StorefrontCheckoutController::class, 'retryPayment'])->name('storefront.api.orders.payment-intents.store');
+        Route::post('/orders/{order}/culqi/charge', [StorefrontCheckoutController::class, 'processCulqiToken'])->name('storefront.api.orders.culqi.charge');
+    });
+});
+
+Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::get('auth/session-token', SessionTokenController::class)->name('auth.session-token');
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::inertia('companies', 'companies/index')->name('companies.index');
@@ -24,6 +82,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('users/{id}/edit', 'users/edit')->name('users.edit');
     Route::inertia('users/{id}', 'users/show')->name('users.show');
     Route::inertia('categories', 'categories/index')->name('categories.index');
+    Route::inertia('brands', 'brands/index')->name('brands.index');
+    Route::inertia('brands/create', 'brands/create')->name('brands.create');
+    Route::inertia('brands/{id}/edit', 'brands/edit')->name('brands.edit');
+    Route::inertia('brands/{id}', 'brands/show')->name('brands.show');
     Route::inertia('categories/create', 'categories/create')->name('categories.create');
     Route::inertia('categories/{id}/edit', 'categories/edit')->name('categories.edit');
     Route::inertia('tags', 'tags/index')->name('tags.index');
@@ -47,7 +109,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('carts/{id}', 'carts/show')->name('carts.show');
     Route::inertia('orders', 'orders/index')->name('orders.index');
     Route::inertia('orders/{id}', 'orders/show')->name('orders.show');
+    Route::inertia('electronic-documents', 'electronic-documents/index')->name('electronic-documents.index');
+    Route::inertia('electronic-documents/{id}', 'electronic-documents/show')->name('electronic-documents.show');
+    Route::inertia('shipment-guides', 'shipment-guides/index')->name('shipment-guides.index');
+    Route::inertia('shipment-guides/{id}', 'shipment-guides/show')->name('shipment-guides.show');
     Route::inertia('payment-gateways', 'payment-gateways/index')->name('payment-gateways.index');
+    Route::inertia('storefront/banners', 'storefront-admin/banners/index')->name('storefront.banners.index');
+    Route::inertia('storefront/banners/create', 'storefront-admin/banners/create')->name('storefront.banners.create');
+    Route::inertia('storefront/banners/{id}/edit', 'storefront-admin/banners/edit')->name('storefront.banners.edit');
+    Route::inertia('storefront/floors', 'storefront-admin/floors/index')->name('storefront.floors.index');
+    Route::inertia('storefront/floors/create', 'storefront-admin/floors/create')->name('storefront.floors.create');
+    Route::inertia('storefront/floors/{id}/edit', 'storefront-admin/floors/edit')->name('storefront.floors.edit');
+    Route::inertia('storefront/footer', 'storefront-admin/footer/index')->name('storefront.footer.index');
+    Route::inertia('storefront/footer/create', 'storefront-admin/footer/create')->name('storefront.footer.create');
+    Route::inertia('storefront/footer/{id}/edit', 'storefront-admin/footer/edit')->name('storefront.footer.edit');
+    Route::inertia('storefront/benefits', 'storefront-admin/benefits/index')->name('storefront.benefits.index');
+    Route::inertia('storefront/benefits/create', 'storefront-admin/benefits/create')->name('storefront.benefits.create');
+    Route::inertia('storefront/benefits/{id}/edit', 'storefront-admin/benefits/edit')->name('storefront.benefits.edit');
+    Route::inertia('storefront/settings', 'storefront-admin/settings/index')->name('storefront.settings.index');
     Route::inertia('company-payment-gateways', 'company-payment-gateways/index')->name('company-payment-gateways.index');
     Route::inertia('company-payment-gateways/create', 'company-payment-gateways/create')->name('company-payment-gateways.create');
     Route::inertia('company-payment-gateways/{id}', 'company-payment-gateways/show')->name('company-payment-gateways.show');

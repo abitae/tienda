@@ -1,15 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, RotateCcw } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { fetchPayment } from '@/services/payment.service';
-import { useRouteId } from '@/lib/use-route-id';
-import { toastError } from '@/lib/toast';
-import AppLayout from '@/layouts/app-layout';
-import type { BreadcrumbItem } from '@/types';
+import { useCallback, useEffect, useState } from 'react';
 import { PaymentStatusBadge, PaymentGatewayBadge, RefundCreateDialog } from '@/components/payment-gateways';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import AppLayout from '@/layouts/app-layout';
+import { toastError } from '@/lib/toast';
+import { useRouteId } from '@/lib/use-route-id';
+import { fetchPayment } from '@/services/payment.service';
+import type { BreadcrumbItem } from '@/types';
 import type { Payment } from '@/types/entities';
 
 function formatCurrency(value: string): string {
@@ -17,7 +17,10 @@ function formatCurrency(value: string): string {
 }
 
 function formatDate(value: string | null | undefined): string {
-    if (!value) return '—';
+    if (!value) {
+return '—';
+}
+
     return new Date(value).toLocaleString('es-PE');
 }
 
@@ -28,7 +31,10 @@ export default function PaymentsShow() {
     const [refundOpen, setRefundOpen] = useState(false);
 
     const loadPayment = useCallback(() => {
-        if (!id) return;
+        if (!id) {
+return;
+}
+
         fetchPayment(id)
             .then(setPayment)
             .catch(() => toastError('No se pudo cargar el pago'));
@@ -36,14 +42,23 @@ export default function PaymentsShow() {
 
     useEffect(() => {
         if (!id) {
-            setLoading(false);
             return;
         }
-        setLoading(true);
-        fetchPayment(id)
-            .then(setPayment)
-            .catch(() => toastError('No se pudo cargar el pago'))
-            .finally(() => setLoading(false));
+
+        const load = async () => {
+            setLoading(true);
+
+            try {
+                const currentPayment = await fetchPayment(id);
+                setPayment(currentPayment);
+            } catch {
+                toastError('No se pudo cargar el pago');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        void load();
     }, [id]);
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -182,3 +197,4 @@ export default function PaymentsShow() {
         </AppLayout>
     );
 }
+
