@@ -63,6 +63,7 @@ Route::prefix('tienda')->group(function () {
         Route::post('/checkout', [StorefrontCheckoutController::class, 'store'])->name('storefront.api.checkout.store');
         Route::post('/orders/{order}/payment-intents', [StorefrontCheckoutController::class, 'retryPayment'])->name('storefront.api.orders.payment-intents.store');
         Route::post('/orders/{order}/culqi/charge', [StorefrontCheckoutController::class, 'processCulqiToken'])->name('storefront.api.orders.culqi.charge');
+        Route::post('/orders/{order}/mercadopago/charge', [StorefrontCheckoutController::class, 'processMercadoPagoPayment'])->name('storefront.api.orders.mercadopago.charge');
     });
 });
 

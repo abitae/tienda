@@ -40,6 +40,12 @@ return [
         'timeout' => env('MERCADOPAGO_TIMEOUT', 15),
     ],
 
+    'izipay' => [
+        'sandbox_token_url' => env('IZIPAY_SANDBOX_TOKEN_URL', 'https://sandbox-api-pw.izipay.pe/security/v1/Token/Generate'),
+        'production_token_url' => env('IZIPAY_TOKEN_URL', 'https://api-pw.izipay.pe/security/v1/Token/Generate'),
+        'timeout' => env('IZIPAY_TIMEOUT', 15),
+    ],
+
     'culqi' => [
         'base_url' => env('CULQI_BASE_URL', 'https://api.culqi.com/v2'),
         'checkout_script_url' => env('CULQI_CHECKOUT_SCRIPT_URL', 'https://js.culqi.com/checkout-js'),

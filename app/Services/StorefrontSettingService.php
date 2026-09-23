@@ -2,19 +2,23 @@
 
 namespace App\Services;
 
+use App\Models\Company;
 use App\Models\StorefrontSetting;
 use App\Models\User;
 use App\Support\CompanyContext;
+use App\Support\StorefrontTemplateCatalog;
+use Illuminate\Validation\ValidationException;
 
 class StorefrontSettingService
 {
     public function forUser(User $user): StorefrontSetting
     {
-        $companyId = CompanyContext::resolveCompanyId($user, null);
+        $companyId = $this->companyIdFor($user);
 
         return StorefrontSetting::query()->firstOrCreate(
             ['company_id' => $companyId],
             [
+                'template_key' => StorefrontTemplateCatalog::DEFAULT,
                 'accent_color' => '#0f172a',
                 'accent_color_soft' => '#f97316',
                 'store_name' => 'Tienda Demo',
@@ -56,7 +60,11 @@ class StorefrontSettingService
 
     public function upsert(array $data, User $user): StorefrontSetting
     {
-        $companyId = CompanyContext::resolveCompanyId($user, $data['company_id'] ?? null);
+        $companyId = $this->companyIdFor($user, isset($data['company_id']) ? (int) $data['company_id'] : null);
+
+        if (array_key_exists('template_key', $data)) {
+            $data['template_key'] = StorefrontTemplateCatalog::normalize($data['template_key']);
+        }
 
         $setting = StorefrontSetting::query()->firstOrNew(['company_id' => $companyId]);
         $setting->fill($data);
@@ -64,5 +72,25 @@ class StorefrontSettingService
         $setting->save();
 
         return $setting->fresh();
+    }
+
+    private function companyIdFor(User $user, ?int $requested = null): int
+    {
+        $companyId = CompanyContext::resolveCompanyId($user, $requested);
+
+        if ($companyId) {
+            return $companyId;
+        }
+
+        $company = Company::query()->active()->orderBy('id')->first()
+            ?? Company::query()->orderBy('id')->first();
+
+        if (! $company) {
+            throw ValidationException::withMessages([
+                'company_id' => 'No hay una empresa activa para la configuracion de la tienda.',
+            ]);
+        }
+
+        return $company->id;
     }
 }

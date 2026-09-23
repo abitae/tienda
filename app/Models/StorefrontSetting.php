@@ -13,6 +13,7 @@ class StorefrontSetting extends Model
 
     protected $fillable = [
         'company_id',
+        'template_key',
         'accent_color',
         'accent_color_soft',
         'store_name',

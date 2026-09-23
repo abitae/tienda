@@ -12,6 +12,7 @@ use App\Models\StorefrontBanner;
 use App\Models\StorefrontCategoryFloor;
 use App\Models\StorefrontFeatureGroup;
 use App\Models\StorefrontSetting;
+use App\Support\StorefrontTemplateCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,15 @@ trait BuildsStorefrontProps
             'navigationCategories' => $this->navigationCategories($company),
             'quickCategories' => $this->quickCategories($company),
             'heroBanners' => $this->banners($company, ['hero_main', 'hero_secondary_left', 'hero_secondary_right', 'hero_side_promo']),
-            'promoBanners' => $this->banners($company, ['promo_primary', 'promo_secondary']),
+            'promoBanners' => $this->banners($company, [
+                'promo_primary',
+                'promo_secondary',
+                'promo_rail_1',
+                'promo_rail_2',
+                'promo_rail_3',
+                'promo_rail_4',
+                'hero_side_promo',
+            ]),
             'featuredBrands' => Brand::query()->forCompany($company?->id)->active()->featured()->orderBy('sort_order')->take(12)->get()->map(fn (Brand $brand) => $this->mapBrand($brand))->values()->all(),
             'categoryFloors' => $this->categoryFloors($company),
             'benefitItems' => $this->benefitItems($company),
@@ -358,6 +367,7 @@ trait BuildsStorefrontProps
         $setting = StorefrontSetting::query()->forCompany($company?->id)->first();
 
         return [
+            'template_key' => StorefrontTemplateCatalog::normalize($setting?->template_key),
             'accent_color' => $setting?->accent_color ?: '#dc2626',
             'accent_color_soft' => $setting?->accent_color_soft ?: '#f97316',
             'store_name' => $setting?->store_name ?: $company?->name ?: 'Tienda Virtual',

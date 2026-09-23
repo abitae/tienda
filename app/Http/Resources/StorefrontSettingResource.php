@@ -12,6 +12,7 @@ class StorefrontSettingResource extends JsonResource
         return [
             'id' => $this->id,
             'company_id' => $this->company_id,
+            'template_key' => $this->template_key ?: 'megastore',
             'accent_color' => $this->accent_color,
             'accent_color_soft' => $this->accent_color_soft,
             'store_name' => $this->store_name,

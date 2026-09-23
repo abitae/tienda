@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
 use App\Services\Payments\CulqiGatewayService;
+use App\Services\Payments\MercadoPagoGatewayService;
 use App\Services\Payments\PaymentGatewayFactory;
 use App\Services\Payments\PaymentOrchestratorService;
 use Illuminate\Http\JsonResponse;
@@ -126,6 +127,7 @@ class StorefrontCheckoutController extends Controller
             try {
                 $paymentIntent = $this->paymentOrchestrator->createIntent($order, [
                     'return_url' => route('storefront.pending-order.show', ['order' => $order->id]),
+                    'payment_method' => $payload['payment_method'],
                 ])->load('paymentGateway');
             } catch (\Throwable $exception) {
                 $paymentIntent = null;
@@ -149,7 +151,7 @@ class StorefrontCheckoutController extends Controller
     {
         $company = $this->resolveCompany();
         $this->ensureStorefrontOrderAccess($request, $order);
-        $order->load(['paymentIntents.paymentGateway', 'electronicDocuments', 'orderItems']);
+        $order->load(['paymentIntents.paymentGateway', 'electronicDocuments', 'orderItems', 'customer']);
 
         return Inertia::render('storefront/pending-order', array_merge(
             $this->baseStorefrontProps($company),
@@ -260,6 +262,107 @@ class StorefrontCheckoutController extends Controller
         ]);
     }
 
+    public function processMercadoPagoPayment(Request $request, Order $order): JsonResponse
+    {
+        $this->ensureStorefrontOrderAccess($request, $order);
+
+        if ($order->status !== Order::STATUS_PENDING_PAYMENT || $order->cancelled_at !== null) {
+            return response()->json([
+                'message' => 'El pedido ya no admite nuevos cobros.',
+                'code' => 'ORDER_NOT_PAYABLE',
+            ], 422);
+        }
+
+        $payload = $request->validate([
+            'payment_intent_id' => ['required', 'integer', 'exists:payment_intents,id'],
+            'form_data' => ['required', 'array'],
+            'form_data.token' => ['nullable', 'string', 'max:255'],
+            'form_data.payment_method_id' => ['required', 'string', 'max:50'],
+            'form_data.installments' => ['nullable', 'integer', 'min:1', 'max:36'],
+            'form_data.issuer_id' => ['nullable'],
+            'form_data.payer' => ['nullable', 'array'],
+            'form_data.payer.email' => ['nullable', 'email'],
+        ]);
+
+        $intent = $order->paymentIntents()
+            ->whereKey($payload['payment_intent_id'])
+            ->with(['paymentGateway', 'companyPaymentGateway'])
+            ->firstOrFail();
+
+        $gateway = $this->paymentGatewayFactory->make($intent->paymentGateway);
+        if (! $gateway instanceof MercadoPagoGatewayService) {
+            return response()->json([
+                'message' => 'El intento de pago no corresponde a Mercado Pago.',
+                'code' => 'INVALID_GATEWAY',
+            ], 422);
+        }
+
+        $result = $gateway->createPayment($order->loadMissing('customer', 'company'), $intent->companyPaymentGateway, [
+            'payment_intent_id' => $intent->id,
+            'form_data' => $payload['form_data'],
+        ]);
+
+        if (! $result['success']) {
+            $intent->update([
+                'status' => \App\Enums\PaymentIntentStatus::FAILED,
+                'failed_at' => now(),
+                'response_payload' => array_merge($intent->response_payload ?? [], [
+                    'charge_error' => $result,
+                ]),
+            ]);
+
+            return response()->json([
+                'message' => $result['message'] ?? 'No se pudo procesar el pago con Mercado Pago.',
+                'code' => 'MERCADOPAGO_CHARGE_FAILED',
+            ], 422);
+        }
+
+        if (($result['status'] ?? null) === \App\Enums\PaymentIntentStatus::APPROVED) {
+            $this->paymentOrchestrator->confirmPaymentFromProvider($intent, [
+                'status' => \App\Enums\PaymentIntentStatus::APPROVED,
+                'provider_payment_id' => $result['provider_payment_id'] ?? null,
+                'provider_reference' => $result['reference'] ?? null,
+                'provider_event' => 'payment',
+                'provider_status' => 'approved',
+                'provider_payload' => $result['data'] ?? [],
+            ]);
+        } elseif (in_array($result['status'] ?? null, [\App\Enums\PaymentIntentStatus::FAILED, \App\Enums\PaymentIntentStatus::CANCELLED], true)) {
+            $intent->update([
+                'status' => $result['status'],
+                'failed_at' => $result['status'] === \App\Enums\PaymentIntentStatus::FAILED ? now() : null,
+                'cancelled_at' => $result['status'] === \App\Enums\PaymentIntentStatus::CANCELLED ? now() : null,
+                'provider_payment_id' => $result['provider_payment_id'] ?? $intent->provider_payment_id,
+                'response_payload' => array_merge($intent->response_payload ?? [], [
+                    'charge' => $result,
+                ]),
+            ]);
+        } else {
+            $intent->update([
+                'status' => $result['status'] ?? \App\Enums\PaymentIntentStatus::PROCESSING,
+                'provider_payment_id' => $result['provider_payment_id'] ?? $intent->provider_payment_id,
+                'response_payload' => array_merge($intent->response_payload ?? [], [
+                    'charge' => $result,
+                ]),
+            ]);
+        }
+
+        $fresh = $intent->fresh(['paymentGateway']);
+
+        return response()->json([
+            'data' => [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->fresh()->status,
+                'payment_status' => $order->fresh()->payment_status,
+                'pending_order_url' => route('storefront.pending-order.show', ['order' => $order->id]),
+                'payment_intent' => $this->mapStorefrontPaymentIntent($fresh),
+                'message' => ($result['status'] ?? null) === \App\Enums\PaymentIntentStatus::APPROVED
+                    ? 'El pago fue aprobado.'
+                    : ($result['message'] ?? 'Mercado Pago recibio la operacion.'),
+            ],
+        ]);
+    }
+
     private function resolveCompany(): Company
     {
         return Company::query()->active()->orderBy('id')->firstOrFail();
@@ -354,6 +457,8 @@ class StorefrontCheckoutController extends Controller
             'order_number' => $order->order_number,
             'status' => $order->status,
             'payment_status' => $order->payment_status,
+            'currency' => $order->currency ?: 'PEN',
+            'buyer_email' => $order->customer?->email,
             'total' => (float) $order->total,
             'receipt_type' => $order->receipt_type,
             'ordered_at' => $order->ordered_at?->toIso8601String(),
@@ -380,13 +485,22 @@ class StorefrontCheckoutController extends Controller
 
     private function mapStorefrontPaymentIntent(\App\Models\PaymentIntent $intent): array
     {
+        $data = $intent->response_payload['data'] ?? [];
+
         return [
             'id' => $intent->id,
             'status' => $intent->status,
             'gateway' => $intent->paymentGateway?->name,
             'gateway_code' => $intent->paymentGateway?->code,
             'checkout_url' => $intent->response_payload['checkout_url'] ?? null,
-            'checkout' => $intent->response_payload['data']['culqi'] ?? null,
+            'checkout' => $data['culqi'] ?? null,
+            'public_key' => $data['public_key'] ?? null,
+            'preference_id' => $data['preference_id'] ?? null,
+            'sandbox' => $data['sandbox'] ?? false,
+            'session_token' => $data['session_token'] ?? null,
+            'merchant_code' => $data['merchant_code'] ?? null,
+            'transaction_id' => $data['transaction_id'] ?? null,
+            'key_rsa' => $data['key_rsa'] ?? null,
             'expires_at' => $intent->expires_at?->toIso8601String(),
         ];
     }

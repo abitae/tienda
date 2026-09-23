@@ -59,6 +59,7 @@ export interface StorefrontFeatureGroupFormData {
 
 export interface StorefrontSettingFormData {
     company_id?: number;
+    template_key?: string | null;
     accent_color?: string | null;
     accent_color_soft?: string | null;
     store_name?: string | null;

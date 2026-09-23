@@ -27,6 +27,7 @@ export default function CompanyPaymentGatewaysCreate() {
     const {
         control,
         register,
+        setValue,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<CompanyPaymentGatewayFormValues>({
@@ -81,6 +82,7 @@ export default function CompanyPaymentGatewaysCreate() {
                         mode="create"
                         control={control}
                         register={register}
+                        setValue={setValue}
                         errors={errors}
                         gateways={gateways}
                         selectedGateway={selectedGateway}

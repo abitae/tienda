@@ -171,3 +171,140 @@ test('mercado pago refund hits provider refund endpoint', function () {
 
     Http::assertSent(fn ($request) => $request->url() === 'https://api.mercadopago.com/v1/payments/998877/refunds');
 });
+
+test('mercado pago sandbox prefers sandbox init point and production prefers init point', function () {
+    Http::fake([
+        'https://api.mercadopago.com/checkout/preferences' => Http::response([
+            'id' => 'pref_env',
+            'init_point' => 'https://mp.example/prod',
+            'sandbox_init_point' => 'https://mp.example/sandbox',
+        ], 201),
+    ]);
+
+    $sandbox = $this->service->createCheckout($this->order, $this->config, [
+        'payment_intent_id' => 1,
+        'return_url' => 'http://localhost/return',
+    ]);
+
+    $this->config->environment = 'production';
+    $production = $this->service->createCheckout($this->order, $this->config, [
+        'payment_intent_id' => 2,
+        'return_url' => 'http://localhost/return',
+    ]);
+
+    expect($sandbox['checkout_url'])->toBe('https://mp.example/sandbox')
+        ->and($sandbox['data']['public_key'])->toBeNull()
+        ->and($sandbox['data']['sandbox'])->toBeTrue()
+        ->and($production['checkout_url'])->toBe('https://mp.example/prod')
+        ->and($production['data']['sandbox'])->toBeFalse();
+});
+
+test('mercado pago webhook rejects an invalid signature', function () {
+    $this->config->update(['webhook_secret' => 'top-secret']);
+
+    $result = $this->service->handleWebhook([
+        'x-signature' => 'ts=1,v1=invalid',
+        'x-request-id' => 'req-1',
+    ], [
+        'type' => 'payment',
+        'data' => ['id' => '998877'],
+    ], $this->gateway);
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['action'])->toBe('reject');
+});
+
+test('mercado pago webhook maps rejected payments to fail intent', function () {
+    $secret = 'top-secret';
+    $this->config->update(['webhook_secret' => $secret]);
+    $id = '998877';
+    $requestId = 'req-1';
+    $ts = '1700000000';
+    $hash = hash_hmac('sha256', "id:{$id};request-id:{$requestId};ts:{$ts};", $secret);
+
+    Http::fake([
+        'https://api.mercadopago.com/v1/payments/998877' => Http::response([
+            'id' => 998877,
+            'status' => 'rejected',
+            'external_reference' => 'intent:72',
+            'transaction_amount' => 118,
+            'metadata' => ['payment_intent_id' => 72],
+        ], 200),
+    ]);
+
+    $result = $this->service->handleWebhook([
+        'x-signature' => "ts={$ts},v1={$hash}",
+        'x-request-id' => $requestId,
+    ], [
+        'type' => 'payment',
+        'data' => ['id' => $id],
+    ], $this->gateway);
+
+    expect($result['success'])->toBeTrue()
+        ->and($result['action'])->toBe('fail_intent');
+});
+
+test('mercado pago webhook ignores an approved payment with a different amount', function () {
+    $intent = \App\Models\PaymentIntent::create([
+        'company_id' => $this->company->id,
+        'order_id' => $this->order->id,
+        'payment_gateway_id' => $this->gateway->id,
+        'company_payment_gateway_id' => $this->config->id,
+        'currency' => 'PEN',
+        'amount' => 10,
+        'status' => 'pending',
+    ]);
+
+    Http::fake([
+        'https://api.mercadopago.com/v1/payments/998877' => Http::response([
+            'id' => 998877,
+            'status' => 'approved',
+            'external_reference' => "intent:{$intent->id}",
+            'transaction_amount' => 118,
+            'metadata' => ['payment_intent_id' => $intent->id],
+        ], 200),
+    ]);
+
+    $result = $this->service->handleWebhook([], [
+        'type' => 'payment',
+        'data' => ['id' => 998877],
+    ], $this->gateway);
+
+    expect($result['action'])->toBe('ignore')
+        ->and($result['message'])->toBe('Amount mismatch');
+});
+
+test('mercado pago create payment charges the order amount for yape', function () {
+    Http::fake([
+        'https://api.mercadopago.com/v1/payments' => Http::response([
+            'id' => 445566,
+            'status' => 'approved',
+            'external_reference' => 'intent:9',
+            'transaction_amount' => 118,
+            'status_detail' => 'accredited',
+        ], 201),
+    ]);
+
+    $result = $this->service->createPayment($this->order, $this->config, [
+        'payment_intent_id' => 9,
+        'form_data' => [
+            'token' => 'yape-token',
+            'payment_method_id' => 'yape',
+            'payer' => ['email' => 'maria@example.com'],
+        ],
+    ]);
+
+    expect($result['success'])->toBeTrue()
+        ->and($result['status'])->toBe('approved')
+        ->and($result['provider_payment_id'])->toBe(445566);
+
+    Http::assertSent(function ($request) {
+        $payload = $request->data();
+
+        return $request->url() === 'https://api.mercadopago.com/v1/payments'
+            && $payload['transaction_amount'] === 118.0
+            && $payload['payment_method_id'] === 'yape'
+            && $payload['token'] === 'yape-token'
+            && $request->hasHeader('X-Idempotency-Key');
+    });
+});

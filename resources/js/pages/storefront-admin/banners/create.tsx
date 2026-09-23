@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { createStorefrontBanner } from '@/services/storefront-admin.service';
+import { STOREFRONT_BANNER_SECTIONS } from '@/storefront/banner-sections';
 import type { BreadcrumbItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -70,7 +71,20 @@ export default function StorefrontBannerCreate() {
                     <CardHeader><CardTitle>Nuevo banner</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                         <div className="grid gap-4 md:grid-cols-2">
-                            <div className="space-y-2"><Label htmlFor="section_key">Seccion</Label><Input id="section_key" value={form.section_key} onChange={(event) => setForm((current) => ({ ...current, section_key: event.target.value }))} /></div>
+                            <div className="space-y-2">
+                                <Label htmlFor="section_key">Seccion Megastore</Label>
+                                <select
+                                    id="section_key"
+                                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs"
+                                    value={form.section_key}
+                                    onChange={(event) => setForm((current) => ({ ...current, section_key: event.target.value }))}
+                                >
+                                    {STOREFRONT_BANNER_SECTIONS.map((section) => (
+                                        <option key={section.value} value={section.value}>{section.label}</option>
+                                    ))}
+                                </select>
+                                <p className="text-xs text-muted-foreground">Mapea al layout Ecom Home 4 (plantilla Megastore).</p>
+                            </div>
                             <div className="space-y-2"><Label htmlFor="badge">Badge</Label><Input id="badge" value={form.badge} onChange={(event) => setForm((current) => ({ ...current, badge: event.target.value }))} /></div>
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">

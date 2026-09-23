@@ -32,7 +32,8 @@ class PaymentOrchestratorService
             ]);
         }
 
-        $config = $this->resolver->resolveForOrder($order);
+        $gatewayCode = isset($payload['payment_method']) ? (string) $payload['payment_method'] : null;
+        $config = $this->resolver->resolveForOrder($order, $gatewayCode);
         $companyConfig = $config->companyPaymentGateway;
         $companyConfig->loadMissing('paymentGateway');
         $gateway = $this->factory->make($companyConfig->paymentGateway);

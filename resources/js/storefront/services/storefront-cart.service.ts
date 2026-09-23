@@ -130,6 +130,15 @@ export async function retryStorefrontPayment(orderId: number): Promise<Storefron
     return response.data.data;
 }
 
+export async function processStorefrontMercadoPagoCharge(orderId: number, payload: {
+    payment_intent_id: number;
+    form_data: Record<string, unknown>;
+}): Promise<StorefrontCheckoutResponse> {
+    const response = await axios.post<{ data: StorefrontCheckoutResponse }>(`/tienda/api/orders/${orderId}/mercadopago/charge`, payload);
+
+    return response.data.data;
+}
+
 export async function processStorefrontCulqiCharge(orderId: number, payload: {
     payment_intent_id: number;
     token_id: string;

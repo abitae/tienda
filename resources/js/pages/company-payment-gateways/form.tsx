@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CreditCard, Info, ShieldCheck } from 'lucide-react';
+import { useEffect } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
-import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { z } from 'zod';
 import { ModuleCheckboxField, ModuleField } from '@/components/modules/module-fields';
 import { ModuleForm, ModuleFormActions, ModuleFormSection, ModulePageIntro } from '@/components/modules/module-form';
@@ -181,6 +182,7 @@ type CompanyPaymentGatewayFormProps = {
     mode: 'create' | 'edit';
     control: Control<CompanyPaymentGatewayFormValues>;
     register: UseFormRegister<CompanyPaymentGatewayFormValues>;
+    setValue: UseFormSetValue<CompanyPaymentGatewayFormValues>;
     errors: FieldErrors<CompanyPaymentGatewayFormValues>;
     gateways: PaymentGateway[];
     selectedGateway: PaymentGateway | null;
@@ -203,14 +205,15 @@ function getCredentialHints(gatewayCode: string | null) {
 
     if (gatewayCode === 'mercadopago') {
         return [
-            'Access token para preferencias y consultas.',
-            'Public key solo si usas SDK publico.',
+            'Access token para preferencias, Bricks y Yape.',
+            'Public key del mismo entorno para el formulario embebido.',
         ];
     }
 
     if (gatewayCode === 'izipay') {
         return [
             'Merchant code, API key y hash key deben corresponder al mismo entorno.',
+            'Public key es la key RSA que el formulario de Izipay usa en el navegador.',
         ];
     }
 
@@ -221,6 +224,7 @@ export function CompanyPaymentGatewayForm({
     mode,
     control,
     register,
+    setValue,
     errors,
     gateways,
     selectedGateway,
@@ -236,11 +240,22 @@ export function CompanyPaymentGatewayForm({
     const gateway = selectedGateway ?? watchedGateway;
     const gatewayCode = gateway?.code ?? null;
     const isCulqi = gatewayCode === 'culqi';
+    const webhookUrl = useWatch({ control, name: 'webhook_url' });
     const webhookHint = gatewayCode
         ? (typeof window !== 'undefined'
-            ? `${window.location.origin}/api/v1/public/webhooks/${gatewayCode}`
-            : `/api/v1/public/webhooks/${gatewayCode}`)
+            ? `${window.location.origin}/api/v1/webhooks/${gatewayCode}`
+            : `/api/v1/webhooks/${gatewayCode}`)
         : '';
+
+    useEffect(() => {
+        if (!gatewayCode || !webhookHint) {
+            return;
+        }
+
+        if (!webhookUrl || webhookUrl.includes('/api/v1/public/webhooks/')) {
+            setValue('webhook_url', webhookHint, { shouldDirty: true });
+        }
+    }, [gatewayCode, setValue, webhookHint, webhookUrl]);
 
     return (
         <>
@@ -325,7 +340,7 @@ export function CompanyPaymentGatewayForm({
 
                 <ModuleFormSection title="Credenciales y webhook" description="Los mismos campos se administran igual en crear, editar y detalle.">
                     <div className="grid gap-4 md:grid-cols-2">
-                        <ModuleField label="Public key" htmlFor="public_key" error={errors.public_key?.message}>
+                        <ModuleField label={gatewayCode === 'izipay' ? 'Public key / key RSA' : 'Public key'} htmlFor="public_key" error={errors.public_key?.message}>
                             <Input id="public_key" {...register('public_key')} />
                         </ModuleField>
                         <ModuleField label="Secret key" htmlFor="secret_key" error={errors.secret_key?.message}>

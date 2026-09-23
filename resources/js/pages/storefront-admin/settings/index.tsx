@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { fetchStorefrontSettings, updateStorefrontSettings } from '@/services/storefront-admin.service';
+import { STOREFRONT_TEMPLATES } from '@/storefront/templates';
 import type { BreadcrumbItem } from '@/types';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -84,8 +85,9 @@ export default function StorefrontSettingsIndex() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({
-        accent_color: '#dc2626',
-        accent_color_soft: '#f97316',
+        template_key: 'megastore',
+        accent_color: '#fd9636',
+        accent_color_soft: '#5bc694',
         store_name: '',
         store_tagline: '',
         store_description: '',
@@ -111,8 +113,9 @@ export default function StorefrontSettingsIndex() {
         fetchStorefrontSettings()
             .then((item) =>
                 setForm({
-                    accent_color: item.accent_color ?? '#dc2626',
-                    accent_color_soft: item.accent_color_soft ?? '#f97316',
+                    template_key: item.template_key ?? 'megastore',
+                    accent_color: item.accent_color ?? '#fd9636',
+                    accent_color_soft: item.accent_color_soft ?? '#5bc694',
                     store_name: item.store_name ?? '',
                     store_tagline: item.store_tagline ?? '',
                     store_description: item.store_description ?? '',
@@ -150,6 +153,7 @@ export default function StorefrontSettingsIndex() {
 
         try {
             await updateStorefrontSettings({
+                template_key: form.template_key || 'megastore',
                 accent_color: form.accent_color || undefined,
                 accent_color_soft: form.accent_color_soft || undefined,
                 store_name: form.store_name || undefined,
@@ -194,17 +198,50 @@ export default function StorefrontSettingsIndex() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Configuracion editable del storefront</CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                            Plantilla principal = <strong>Megastore</strong> (layout Ecom Home 4). Los campos de Home alimentan titulos de seccion; banners usan claves como <code>hero_main</code>, <code>promo_rail_1..4</code>, <code>promo_primary</code>.
+                        </p>
                     </CardHeader>
                     <CardContent className="space-y-8">
                         <div className="space-y-4">
-                            <SectionTitle title="Identidad de tienda" description="Controla nombre, descripcion y tema general del storefront." />
+                            <SectionTitle title="Plantilla" description="Megastore es el layout principal (Ecom Home 4). Otras plantillas reutilizan el mismo CMS con otro shell." />
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                {STOREFRONT_TEMPLATES.map((template) => {
+                                    const selected = form.template_key === template.key;
+
+                                    return (
+                                        <button
+                                            key={template.key}
+                                            type="button"
+                                            disabled={loading}
+                                            onClick={() => setForm((current) => ({ ...current, template_key: template.key }))}
+                                            className={`overflow-hidden rounded-xl border text-left transition ${selected ? 'border-slate-950 ring-2 ring-slate-950' : 'border-slate-200 bg-white hover:border-slate-400'}`}
+                                        >
+                                            <div
+                                                className="flex h-16 items-end justify-between px-4 py-3"
+                                                style={{ background: `linear-gradient(135deg, ${template.preview.bg}, ${template.preview.accent}33)` }}
+                                            >
+                                                <span className="rounded-md px-2 py-1 text-xs font-semibold" style={{ background: template.preview.accent, color: template.preview.bg === '#0b0b0d' || template.preview.bg === '#020617' ? '#fff' : template.preview.text }}>
+                                                    {template.name}
+                                                </span>
+                                                <span className="size-6 rounded-full border border-white/40" style={{ background: template.preview.accent }} />
+                                            </div>
+                                            <div className="space-y-2 p-4">
+                                                <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">{template.useCase}</p>
+                                                <p className="text-sm text-slate-600">{template.description}</p>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <SectionTitle title="Identidad de tienda" description="Nombre, descripcion y acentos CSS (--storefront-accent / soft). Defaults Megastore/motos: #fd9636 y #5bc694." />
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="accent_color">Color principal</Label>
+                                    <Label htmlFor="accent_color">Color principal (botones / CTA)</Label>
                                     <Input id="accent_color" value={form.accent_color} onChange={(event) => setForm((current) => ({ ...current, accent_color: event.target.value }))} disabled={loading} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="accent_color_soft">Color secundario</Label>
+                                    <Label htmlFor="accent_color_soft">Color secundario (acentos suaves)</Label>
                                     <Input id="accent_color_soft" value={form.accent_color_soft} onChange={(event) => setForm((current) => ({ ...current, accent_color_soft: event.target.value }))} disabled={loading} />
                                 </div>
                             </div>
@@ -225,20 +262,20 @@ export default function StorefrontSettingsIndex() {
                         </div>
 
                         <div className="space-y-4">
-                            <SectionTitle title="Header y topbar" description="Configura mensaje superior, buscador y links del encabezado." />
+                            <SectionTitle title="Header y topbar" description="Topbar Megastore: mensaje central + hasta 3 links (ej. Sucursales, Ofertas, Mi cuenta). Policies del hero se editan mas abajo." />
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="topbar_message">Mensaje topbar</Label>
+                                    <Label htmlFor="topbar_message">Mensaje topbar (franja navy)</Label>
                                     <Input id="topbar_message" value={form.topbar_message} onChange={(event) => setForm((current) => ({ ...current, topbar_message: event.target.value }))} disabled={loading} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="hero_search_placeholder">Placeholder del buscador</Label>
+                                    <Label htmlFor="hero_search_placeholder">Placeholder del buscador (header)</Label>
                                     <Input id="hero_search_placeholder" value={form.hero_search_placeholder} onChange={(event) => setForm((current) => ({ ...current, hero_search_placeholder: event.target.value }))} disabled={loading} />
                                 </div>
                             </div>
                             <ArraySection
                                 title="Links de topbar"
-                                description="Enlaces cortos visibles en la parte superior."
+                                description="Enlaces cortos a la izquierda de la franja superior Megastore."
                                 onAdd={() => setForm((current) => ({ ...current, topbar_links: [...current.topbar_links, { label: '', url: '' }] }))}
                             >
                                 {form.topbar_links.map((item, index) => (
@@ -254,34 +291,34 @@ export default function StorefrontSettingsIndex() {
                         </div>
 
                         <div className="space-y-4">
-                            <SectionTitle title="Home" description="Textos principales y tarjetas comerciales de la portada." />
+                            <SectionTitle title="Home (Megastore)" description="Titulos de secciones del layout Ecom Home 4: categorias, productos populares y marcas. Los banners (hero/promo/rail) se editan en Storefront → Banners." />
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_categories_title">Titulo categorias</Label>
+                                    <Label htmlFor="home_categories_title">Titulo bloque categorias</Label>
                                     <Input id="home_categories_title" value={form.home_categories_title} onChange={(event) => setForm((current) => ({ ...current, home_categories_title: event.target.value }))} disabled={loading} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_categories_subtitle">Subtitulo categorias</Label>
+                                    <Label htmlFor="home_categories_subtitle">Subtitulo bloque categorias</Label>
                                     <Input id="home_categories_subtitle" value={form.home_categories_subtitle} onChange={(event) => setForm((current) => ({ ...current, home_categories_subtitle: event.target.value }))} disabled={loading} />
                                 </div>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_brands_title">Titulo marcas</Label>
+                                    <Label htmlFor="home_brands_title">Titulo carrusel marcas</Label>
                                     <Input id="home_brands_title" value={form.home_brands_title} onChange={(event) => setForm((current) => ({ ...current, home_brands_title: event.target.value }))} disabled={loading} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_brands_subtitle">Subtitulo marcas</Label>
+                                    <Label htmlFor="home_brands_subtitle">Subtitulo carrusel marcas</Label>
                                     <Input id="home_brands_subtitle" value={form.home_brands_subtitle} onChange={(event) => setForm((current) => ({ ...current, home_brands_subtitle: event.target.value }))} disabled={loading} />
                                 </div>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_featured_title">Titulo cards</Label>
+                                    <Label htmlFor="home_featured_title">Titulo productos populares</Label>
                                     <Input id="home_featured_title" value={form.home_featured_title} onChange={(event) => setForm((current) => ({ ...current, home_featured_title: event.target.value }))} disabled={loading} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="home_featured_subtitle">Subtitulo cards</Label>
+                                    <Label htmlFor="home_featured_subtitle">Subtitulo productos populares</Label>
                                     <Input id="home_featured_subtitle" value={form.home_featured_subtitle} onChange={(event) => setForm((current) => ({ ...current, home_featured_subtitle: event.target.value }))} disabled={loading} />
                                 </div>
                             </div>
@@ -318,9 +355,10 @@ export default function StorefrontSettingsIndex() {
                         </div>
 
                         <div className="space-y-4">
-                            <SectionTitle title="Beneficios, redes y pagos" description="Elementos de apoyo visibles en header y footer." />
+                            <SectionTitle title="Beneficios, redes y pagos" description="Policies = bullets del hero Megastore. Badges de pago aparecen en newsletter y footer. La franja de benefits editables se gestiona en Feature Groups (benefits_strip)." />
                             <ArraySection
-                                title="Politicas o beneficios"
+                                title="Politicas del hero"
+                                description="Hasta 3 items se muestran como lista bajo el titulo del carrusel principal."
                                 onAdd={() => setForm((current) => ({ ...current, store_policies: [...current.store_policies, { label: '', value: '' }] }))}
                             >
                                 {form.store_policies.map((item, index) => (
@@ -349,6 +387,7 @@ export default function StorefrontSettingsIndex() {
                             </ArraySection>
                             <ArraySection
                                 title="Badges de pago"
+                                description="Visibles en bloque newsletter y footer Megastore (Visa, Yape, Financiamiento, etc.)."
                                 onAdd={() => setForm((current) => ({ ...current, payment_badges: [...current.payment_badges, { label: '' }] }))}
                             >
                                 {form.payment_badges.map((item, index) => (
@@ -363,7 +402,7 @@ export default function StorefrontSettingsIndex() {
                         </div>
 
                         <div className="space-y-4">
-                            <SectionTitle title="Footer" description="Textos informativos y pie legal del storefront." />
+                            <SectionTitle title="Footer y newsletter" description="Newsletter = bloque navy al final del home Megastore. Texto legal = pie inferior." />
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="newsletter_title">Titulo newsletter</Label>

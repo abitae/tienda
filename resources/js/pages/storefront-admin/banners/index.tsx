@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { fetchStorefrontBanners } from '@/services/storefront-admin.service';
+import { storefrontBannerSectionLabel } from '@/storefront/banner-sections';
 import type { BreadcrumbItem } from '@/types';
 import type { PaginatedResponse } from '@/types/api';
 import type { StorefrontBanner } from '@/types/entities';
@@ -41,8 +42,11 @@ export default function StorefrontBannersIndex() {
             <Head title="Banners storefront" />
             <div className="p-4">
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="flex items-center gap-2"><ImageIcon className="h-5 w-5" />Banners storefront</CardTitle>
+                    <CardHeader className="flex flex-row items-center justify-between gap-4">
+                        <div className="space-y-1">
+                            <CardTitle className="flex items-center gap-2"><ImageIcon className="h-5 w-5" />Banners storefront</CardTitle>
+                            <p className="text-sm font-normal text-muted-foreground">Claves Megastore: hero_main, hero_secondary_*, promo_rail_1..4, promo_primary / promo_secondary.</p>
+                        </div>
                         <Button asChild><Link href="/storefront/banners/create">Nuevo banner</Link></Button>
                     </CardHeader>
                     <CardContent>
@@ -61,7 +65,10 @@ export default function StorefrontBannersIndex() {
                                     <TableBody>
                                         {(result?.data ?? []).map((item) => (
                                             <TableRow key={item.id}>
-                                                <TableCell className="font-medium">{item.section_key}</TableCell>
+                                                <TableCell className="font-medium">
+                                                    <div>{storefrontBannerSectionLabel(item.section_key)}</div>
+                                                    <div className="text-xs font-normal text-muted-foreground">{item.section_key}</div>
+                                                </TableCell>
                                                 <TableCell>{item.title ?? 'Sin titulo'}</TableCell>
                                                 <TableCell><Badge variant={item.is_active ? 'default' : 'secondary'}>{item.is_active ? 'Activo' : 'Inactivo'}</Badge></TableCell>
                                                 <TableCell className="text-sm text-muted-foreground">{item.starts_at ?? 'Siempre'} / {item.ends_at ?? '—'}</TableCell>

@@ -29,6 +29,7 @@ export default function CompanyPaymentGatewaysEdit() {
     const {
         control,
         register,
+        setValue,
         handleSubmit,
         reset,
         formState: { errors, isSubmitting },
@@ -86,6 +87,7 @@ export default function CompanyPaymentGatewaysEdit() {
                         mode="edit"
                         control={control}
                         register={register}
+                        setValue={setValue}
                         errors={errors}
                         gateways={gateway ? [gateway] : []}
                         selectedGateway={gateway}

@@ -116,6 +116,23 @@ export interface StorefrontCulqiCheckoutConfig {
     embed?: boolean;
 }
 
+export interface StorefrontPaymentIntentView {
+    id: number;
+    status: string;
+    gateway?: string | null;
+    gateway_code?: string | null;
+    checkout_url?: string | null;
+    checkout?: StorefrontCulqiCheckoutConfig | null;
+    public_key?: string | null;
+    preference_id?: string | null;
+    sandbox?: boolean;
+    session_token?: string | null;
+    merchant_code?: string | null;
+    transaction_id?: string | null;
+    key_rsa?: string | null;
+    expires_at?: string | null;
+}
+
 export interface StorefrontBanner {
     id: number;
     section_key: string;
@@ -158,6 +175,7 @@ export interface StorefrontCategoryFloor {
 }
 
 export interface StorefrontVisualSettings {
+    template_key?: string | null;
     accent_color?: string | null;
     accent_color_soft?: string | null;
     store_name?: string | null;

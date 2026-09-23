@@ -15,6 +15,7 @@ class UpsertStorefrontSettingRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
+            'template_key' => ['nullable', 'string', 'max:50'],
             'accent_color' => ['nullable', 'string', 'max:20'],
             'accent_color_soft' => ['nullable', 'string', 'max:20'],
             'store_name' => ['nullable', 'string', 'max:255'],
@@ -52,7 +53,7 @@ class UpsertStorefrontSettingRequest extends FormRequest
         ];
 
         if ($this->user()?->isSuperAdmin()) {
-            $rules['company_id'] = ['required', Rule::exists('companies', 'id')];
+            $rules['company_id'] = ['nullable', Rule::exists('companies', 'id')];
         }
 
         return $rules;
