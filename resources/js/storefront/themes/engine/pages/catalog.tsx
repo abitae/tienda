@@ -87,14 +87,16 @@ export default function ThemedCatalog({ store, branches, products, pagination, f
                 <div className={`sf-img-zoom ${theme.catalog === 'masonry' ? 'aspect-[4/5]' : 'aspect-square'}`} style={{ background: theme.surfaceAlt }}>
                     {product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" loading="lazy" /> : null}
                 </div>
-                <div className="space-y-1 p-4">
-                    <p className="text-xs uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                        {product.brand_entity?.name || product.brand || product.category?.name}
-                    </p>
-                    <div className="flex items-start justify-between gap-3">
-                        <p className="font-semibold leading-snug transition group-hover:opacity-80">{product.name}</p>
-                        <p className="shrink-0 text-sm font-bold" style={{ color: 'var(--storefront-accent)' }}>
-                            {money(product)}
+                <div className={theme.key === 'fresh' ? 'px-2 py-4 text-center' : 'space-y-1 p-4'}>
+                    {theme.key === 'fresh' ? null : (
+                        <p className="text-xs uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                            {product.brand_entity?.name || product.brand || product.category?.name}
+                        </p>
+                    )}
+                    <div className={theme.key === 'fresh' ? 'space-y-2' : 'flex items-start justify-between gap-3'}>
+                        <p className={theme.key === 'fresh' ? 'text-base font-normal md:text-lg' : 'font-semibold leading-snug transition group-hover:opacity-80'}>{product.name}</p>
+                        <p className={theme.key === 'fresh' ? 'text-xl' : 'shrink-0 text-sm font-bold'} style={{ color: theme.key === 'fresh' ? theme.ink : 'var(--storefront-accent)' }}>
+                            {theme.key === 'fresh' ? `S/.${(product.sale_price ?? product.price).toFixed(2)}` : money(product)}
                         </p>
                     </div>
                     {theme.catalog === 'spec-grid' ? <p className="text-xs" style={{ color: theme.muted }}>SKU {product.sku}</p> : null}
@@ -105,17 +107,28 @@ export default function ThemedCatalog({ store, branches, products, pagination, f
 
     return (
         <Shell title={filters.offers_only ? 'Ofertas' : 'Catalogo'} store={store} branches={branches}>
-            <div className="mb-6 border p-5 md:p-7 sf-page-enter" style={{ borderColor: theme.border, background: theme.card, borderRadius: theme.radius === '999px' ? '1.5rem' : theme.radius }}>
-                <p className="text-xs uppercase tracking-[0.24em]" style={{ color: theme.muted }}>
-                    {filters.offers_only ? 'Promociones' : 'Catalogo'}
-                </p>
-                <h1 className="mt-2 text-3xl font-semibold md:text-5xl" style={{ fontFamily: theme.displayFont || theme.fontFamily }}>
-                    {filters.offers_only ? 'Ofertas y promociones' : 'Explora el catalogo'}
+            {theme.key === 'fresh' ? (
+                <h1 className="mb-6 inline-flex flex-col font-medium">
+                    <span className="text-xl" style={{ color: 'var(--storefront-accent)' }}>
+                        {filters.offers_only ? 'Otras opciones en' : 'Revisa nuestros productos'}
+                    </span>
+                    <span className="text-3xl text-black md:text-5xl">
+                        {filters.offers_only ? 'Ofertas' : (navigationCategories.find((category) => category.slug === filters.category)?.name || 'Catalogo')}
+                    </span>
                 </h1>
-                <p className="mt-3 text-sm" style={{ color: theme.muted }}>
-                    {pagination.total} productos{filters.search ? ` para "${filters.search}"` : ''}.
-                </p>
-            </div>
+            ) : (
+                <div className="mb-6 border p-5 md:p-7 sf-page-enter" style={{ borderColor: theme.border, background: theme.card, borderRadius: theme.radius === '999px' ? '1.5rem' : theme.radius }}>
+                    <p className="text-xs uppercase tracking-[0.24em]" style={{ color: theme.muted }}>
+                        {filters.offers_only ? 'Promociones' : 'Catalogo'}
+                    </p>
+                    <h1 className="mt-2 text-3xl font-semibold md:text-5xl" style={{ fontFamily: theme.displayFont || theme.fontFamily }}>
+                        {filters.offers_only ? 'Ofertas y promociones' : 'Explora el catalogo'}
+                    </h1>
+                    <p className="mt-3 text-sm" style={{ color: theme.muted }}>
+                        {pagination.total} productos{filters.search ? ` para "${filters.search}"` : ''}.
+                    </p>
+                </div>
+            )}
 
             {theme.catalog === 'top-filters' || theme.catalog === 'aisle' ? (
                 <div className="mb-5 flex flex-wrap gap-2">

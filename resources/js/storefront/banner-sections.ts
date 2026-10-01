@@ -10,9 +10,9 @@ export const STOREFRONT_BANNER_SECTIONS = [
     { value: 'promo_rail_3', label: 'Rail promo 3' },
     { value: 'promo_rail_4', label: 'Rail promo 4' },
     { value: 'floor_banner', label: 'Banner de floor (generico)' },
-    { value: 'floor_motos_banner', label: 'Floor: Motos' },
-    { value: 'floor_repuestos_banner', label: 'Floor: Repuestos' },
-    { value: 'floor_accesorios_banner', label: 'Floor: Accesorios' },
+    { value: 'floor_servers_banner', label: 'Floor: Servidores' },
+    { value: 'floor_workstations_banner', label: 'Floor: Workstations' },
+    { value: 'floor_services_banner', label: 'Floor: Servicios' },
 ] as const;
 
 export function storefrontBannerSectionLabel(sectionKey: string): string {

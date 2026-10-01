@@ -31,7 +31,51 @@ function formatCurrency(value: number): string {
     return new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(value);
 }
 
-type MenuKey = 'motos' | 'account' | 'cart' | 'cats' | null;
+function StoreLink({
+    href,
+    className,
+    children,
+    onNavigate,
+}: {
+    href: string;
+    className?: string;
+    children: ReactNode;
+    onNavigate?: () => void;
+}) {
+    const hashIndex = href.indexOf('#');
+    const hash = hashIndex >= 0 ? href.slice(hashIndex + 1) : '';
+    const path = hashIndex >= 0 ? href.slice(0, hashIndex) : href;
+
+    if (hash && (path === '' || path === '/tienda')) {
+        return (
+            <a
+                href={`#${hash}`}
+                className={className}
+                onClick={(event) => {
+                    const target = document.getElementById(hash);
+
+                    if (target && window.location.pathname.replace(/\/$/, '') === '/tienda') {
+                        event.preventDefault();
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        window.history.replaceState(null, '', `#${hash}`);
+                    }
+
+                    onNavigate?.();
+                }}
+            >
+                {children}
+            </a>
+        );
+    }
+
+    return (
+        <Link href={href || '/tienda'} className={className} onClick={onNavigate}>
+            {children}
+        </Link>
+    );
+}
+
+type MenuKey = 'catalogo' | 'account' | 'cart' | 'cats' | null;
 
 export function StorefrontShell({ children, title, store, branches = [], hero }: StorefrontShellProps) {
     const { props } = usePage<StorefrontPageProps>();
@@ -53,7 +97,7 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
     const scrolled = useScrolled(8);
     const cartBump = useCartBump(itemCount);
     const storeName = settings.store_name || store.name;
-    const categoryOptions = useMemo(() => [{ id: 0, name: 'All categories', slug: '' }, ...navigationCategories], [navigationCategories]);
+    const categoryOptions = useMemo(() => [{ id: 0, name: 'Todas las categorias', slug: '' }, ...navigationCategories], [navigationCategories]);
     const accountHref = storefrontAuth.customer ? '/tienda/mi-cuenta' : '/tienda/login';
 
     useEffect(() => {
@@ -99,14 +143,14 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
         setOpenMenu((current) => (current === key ? null : key));
     }
 
-    const motoShopLinks = [
+    const catalogLinks = [
         ...navigationCategories.slice(0, 8).map((category) => ({
             label: category.name,
             href: `/tienda/catalogo?category=${category.slug}`,
         })),
-        { label: 'Ver catalogo', href: '/tienda/catalogo' },
-        { label: 'Carrito', href: '/tienda/carrito' },
-        { label: 'Checkout', href: '/tienda/checkout' },
+        { label: 'Servidores y workstations', href: '/tienda/catalogo' },
+        { label: 'Servicios tecnologicos', href: '/tienda#servicios' },
+        { label: 'Ofertas', href: '/tienda/ofertas' },
     ];
 
     return (
@@ -134,25 +178,25 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                     <div className="sf-container flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             {(safeTopbarLinks.length > 0 ? safeTopbarLinks.slice(0, 3) : [
-                                { label: 'Sucursales', url: '/tienda#sucursales' },
+                                { label: 'Servicios', url: '/tienda#servicios' },
                                 { label: 'Ofertas', url: '/tienda/ofertas' },
                                 { label: 'Mi cuenta', url: '/tienda/mi-cuenta' },
                             ]).map((item, index, arr) => (
                                 <span key={`${item.label}-${item.url}`} className="inline-flex items-center gap-3">
-                                    <Link href={item.url || '/tienda'}>
+                                    <StoreLink href={item.url || '/tienda'}>
                                         {item.label}
-                                    </Link>
+                                    </StoreLink>
                                     {index < arr.length - 1 ? <span className="opacity-40">|</span> : null}
                                 </span>
                             ))}
                         </div>
                         <p className="hidden text-center md:block">
-                            {settings.topbar_message || 'Financiamiento, SOAT y test ride en sucursales.'}
+                            {settings.topbar_message || 'Servidores, workstations e implementacion con soporte.'}
                         </p>
                         <div className="flex flex-wrap items-center gap-3">
                             {store.phone ? (
                                 <span>
-                                    Asesoria:{' '}
+                                    Soporte:{' '}
                                     <span className="sf-success">{store.phone}</span>
                                 </span>
                             ) : null}
@@ -210,7 +254,7 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                             <input
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
-                                placeholder={settings.hero_search_placeholder || 'Search for items'}
+                                placeholder={settings.hero_search_placeholder || 'Busca servidores, workstations o SKU'}
                             />
                             <button type="submit" aria-label="Search">
                                 <Search className="size-5" />
@@ -218,9 +262,9 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                         </form>
 
                         <div className="sf-quick-links ml-auto hidden items-center xl:flex">
-                            <Link href="/tienda/ofertas">Ofertas</Link>
-                            <Link href="/tienda/marcas">Marcas</Link>
-                            <Link href="/tienda/catalogo">Catalogo</Link>
+                            <Link href="/tienda/buscar?search=servidor">Servidores</Link>
+                            <Link href="/tienda/buscar?search=workstation">Workstations</Link>
+                            <Link href="/tienda#servicios">Servicios</Link>
                         </div>
 
                         <div className="flex items-center">
@@ -231,12 +275,12 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                     className="sf-icon-action hidden sm:flex"
                                 >
                                     <UserRound className="size-5" />
-                                    Account
+                                    Cuenta
                                 </button>
                                 {openMenu === 'account' ? (
                                     <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded border border-[var(--ecom-border)] bg-white py-2 shadow-xl">
                                         <p className="border-b border-[var(--ecom-border)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--ecom-gray-500)]">
-                                            {storefrontAuth.customer ? `Hello ${storefrontAuth.customer.display_name || 'Customer'}` : 'Account'}
+                                            {storefrontAuth.customer ? `Hola ${storefrontAuth.customer.display_name || 'cliente'}` : 'Cuenta'}
                                         </p>
                                         <Link href={accountHref} className="block px-4 py-2 text-sm hover:bg-slate-50" onClick={() => setOpenMenu(null)}>Mi cuenta</Link>
                                         <Link href="/tienda/mi-cuenta/pedidos" className="block px-4 py-2 text-sm hover:bg-slate-50" onClick={() => setOpenMenu(null)}>Mis pedidos</Link>
@@ -380,7 +424,7 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                                             </Link>
                                                         </div>
                                                         <div className="grid grid-cols-2 gap-x-6 gap-y-2">
-                                                            {(active.children?.length ? active.children : [{ id: active.id, name: `All ${active.name}`, slug: active.slug }]).map((child) => (
+                                                            {(active.children?.length ? active.children : [{ id: active.id, name: `Todo ${active.name}`, slug: active.slug }]).map((child) => (
                                                                 <Link
                                                                     key={child.id}
                                                                     href={`/tienda/catalogo?category=${child.slug}`}
@@ -391,7 +435,7 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                                                 </Link>
                                                             ))}
                                                         </div>
-                                                        <p className="mt-6 text-xs text-slate-400">{active.products_count} products available</p>
+                                                        <p className="mt-6 text-xs text-slate-400">{active.products_count} productos</p>
                                                     </div>
                                                 );
                                             })()}
@@ -405,19 +449,19 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                 <div className="relative">
                                     <button
                                         type="button"
-                                        onClick={() => toggleMenu('motos')}
-                                        onMouseEnter={() => setOpenMenu('motos')}
-                                        className={openMenu === 'motos' ? 'text-[var(--ecom-brand-2)]' : ''}
+                                        onClick={() => toggleMenu('catalogo')}
+                                        onMouseEnter={() => setOpenMenu('catalogo')}
+                                        className={openMenu === 'catalogo' ? 'text-[var(--ecom-brand-2)]' : ''}
                                     >
-                                        Motos
-                                        <ChevronDown className={`size-3.5 transition ${openMenu === 'motos' ? 'rotate-180' : ''}`} />
+                                        Tecnologia
+                                        <ChevronDown className={`size-3.5 transition ${openMenu === 'catalogo' ? 'rotate-180' : ''}`} />
                                     </button>
-                                    {openMenu === 'motos' ? (
+                                    {openMenu === 'catalogo' ? (
                                         <div
                                             className="absolute left-0 top-full z-50 mt-1 min-w-[220px] overflow-hidden rounded border border-[var(--ecom-border)] bg-white py-2 shadow-xl"
                                             onMouseLeave={() => setOpenMenu(null)}
                                         >
-                                            {motoShopLinks.map((link) => (
+                                            {catalogLinks.map((link) => (
                                                 <Link
                                                     key={link.label}
                                                     href={link.href}
@@ -432,7 +476,8 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                 </div>
                                 <Link href="/tienda/ofertas">Ofertas</Link>
                                 <Link href="/tienda/marcas">Marcas</Link>
-                                <Link href="/tienda#sucursales">Sucursales</Link>
+                                <StoreLink href="/tienda#servicios">Servicios</StoreLink>
+                                <StoreLink href="/tienda#sucursales">Sucursales</StoreLink>
                                 <Link href={accountHref}>Mi cuenta</Link>
                             </nav>
 
@@ -459,15 +504,16 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                             </div>
                             <div className="flex flex-col gap-1 text-sm font-semibold" onClick={() => setMobileOpen(false)}>
                                 <Link href="/tienda" className="rounded-lg px-3 py-2 hover:bg-slate-50">Inicio</Link>
-                                <Link href="/tienda/catalogo" className="rounded-lg px-3 py-2 hover:bg-slate-50">Motos</Link>
+                                <Link href="/tienda/catalogo" className="rounded-lg px-3 py-2 hover:bg-slate-50">Tecnologia</Link>
                                 <Link href="/tienda/ofertas" className="rounded-lg px-3 py-2 hover:bg-slate-50">Ofertas</Link>
                                 <Link href="/tienda/marcas" className="rounded-lg px-3 py-2 hover:bg-slate-50">Marcas</Link>
-                                <Link href="/tienda#sucursales" className="rounded-lg px-3 py-2 hover:bg-slate-50">Sucursales</Link>
+                                <StoreLink href="/tienda#servicios" className="rounded-lg px-3 py-2 hover:bg-slate-50" onNavigate={() => setMobileOpen(false)}>Servicios</StoreLink>
+                                <StoreLink href="/tienda#sucursales" className="rounded-lg px-3 py-2 hover:bg-slate-50" onNavigate={() => setMobileOpen(false)}>Sucursales</StoreLink>
                                 <Link href={accountHref} className="rounded-lg px-3 py-2 hover:bg-slate-50">Mi cuenta</Link>
                                 <Link href="/tienda/carrito" className="rounded-lg px-3 py-2 hover:bg-slate-50">Carrito ({itemCount})</Link>
                             </div>
                             <div className="mt-6 border-t border-slate-100 pt-4">
-                                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Categories</p>
+                                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Categorias</p>
                                 {navigationCategories.map((category) => (
                                     <Link
                                         key={category.id}
@@ -498,11 +544,11 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                 <span>®</span>
                             </p>
                             <p className="max-w-sm text-sm leading-7 text-[var(--ecom-brand-3)]">
-                                {settings.store_description || settings.newsletter_description || 'Motos, repuestos, taller y financiamiento en un solo lugar.'}
+                                {settings.store_description || settings.newsletter_description || 'Servidores, workstations y servicios tecnologicos en un solo lugar.'}
                             </p>
                             {store.phone ? (
                                 <p className="text-sm text-[var(--ecom-brand-3)]">
-                                    Asesoria{' '}
+                                    Soporte{' '}
                                     <span className="text-lg font-bold text-[var(--ecom-success)]">{store.phone}</span>
                                 </p>
                             ) : null}
@@ -523,9 +569,9 @@ export function StorefrontShell({ children, title, store, branches = [], hero }:
                                 <div className="space-y-3 text-sm text-[var(--ecom-brand-3)]">
                                     {(column.items ?? []).map((item) =>
                                         item.url ? (
-                                            <Link key={item.id} href={item.url} className="block hover:text-[var(--ecom-brand-2)]">
+                                            <StoreLink key={item.id} href={item.url} className="block hover:text-[var(--ecom-brand-2)]">
                                                 {item.title}
-                                            </Link>
+                                            </StoreLink>
                                         ) : (
                                             <p key={item.id}>{item.title}</p>
                                         ),

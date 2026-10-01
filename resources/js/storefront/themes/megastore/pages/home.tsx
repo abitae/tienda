@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Package2, Shield, Truck, Wrench, Cog } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Cloud, Headset, Monitor, Package2, Server, Shield } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ProductCard } from '@/storefront/components/product-card';
 import { useStorefrontShell } from '@/storefront/theme-shell';
@@ -33,7 +33,8 @@ type HomeProps = {
     saleProducts: StorefrontProduct[];
 };
 
-const BENEFIT_ICONS = [Truck, Shield, Wrench, Cog];
+const BENEFIT_ICONS = [Server, Monitor, Headset, Shield];
+const SERVICE_ICONS = [Server, Monitor, Cloud, Headset];
 
 function HeroCarousel({
     banners,
@@ -54,15 +55,15 @@ function HeroCarousel({
 
     const trust = policies.length > 0
         ? policies.slice(0, 3).map((item) => `${item.label}. ${item.value}`)
-        : ['Financiamiento flexible', 'Garantia de taller', 'Repuestos originales'];
+        : ['Servidores y workstations', 'Implementacion y soporte', 'Garantia de fabricante'];
 
     return (
         <div className="sf-banner-big" style={current?.image ? { backgroundImage: `url(${current.image})` } : undefined}>
             {!current?.image ? <div className="absolute inset-0 bg-[linear-gradient(120deg,#b8f2ff_0%,#e8f4ff_55%,#ffe8a3_100%)]" /> : null}
             <div className="relative z-10">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ecom-brand-3)]">{current?.badge || 'Motos'}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ecom-brand-3)]">{current?.badge || 'Tecnologia'}</p>
                 <h1>
-                    {(current?.title || 'Tu proxima moto').split(' ').map((word, i) => (
+                    {(current?.title || 'Servidores y workstations').split(' ').map((word, i) => (
                         <span key={`${word}-${i}`} className="block">
                             {word}
                         </span>
@@ -75,7 +76,7 @@ function HeroCarousel({
                 </ul>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                     <Link href={current?.cta_url || '/tienda/catalogo'} className="sf-btn-navy">
-                        {current?.cta_label || 'Ver catalogo'}
+                        {current?.cta_label || 'Ver equipos'}
                     </Link>
                     <Link href="/tienda/ofertas" className="text-sm font-medium text-[var(--ecom-brand-3)] underline underline-offset-4">
                         Ver ofertas
@@ -169,11 +170,19 @@ export default function StorefrontHome({
         ?? promos.find((b) => !b.section_key?.startsWith('promo_rail') && b.section_key !== 'promo_secondary' && b.section_key !== 'hero_side_promo');
     const slimColors = ['#f5c518', '#2f80ed', '#0e224d', '#fd9636'];
     const slimFallbacks = [
-        { badge: 'Oferta', title: 'Financiamiento 0%' },
-        { badge: 'SOAT', title: 'Tramite incluido' },
-        { badge: 'Taller', title: 'Mantenimiento' },
-        { badge: 'Nuevas', title: 'Ultimos modelos' },
+        { badge: 'Rack', title: 'Servidores' },
+        { badge: 'Desk', title: 'Workstations' },
+        { badge: 'Cloud', title: 'Implementacion' },
+        { badge: 'SLA', title: 'Soporte' },
     ];
+    const serviceCards = (settings.home_featured_cards ?? []).filter((card) => card.title?.trim());
+    const services = serviceCards.length > 0
+        ? serviceCards
+        : [
+            { title: 'Servidores', eyebrow: 'Infraestructura', description: 'Rack, torre y almacenamiento para cargas de produccion.', cta_label: 'Ver catalogo', cta_url: '/tienda/catalogo' },
+            { title: 'Workstations', eyebrow: 'Puestos de trabajo', description: 'Estaciones para diseno, ingenieria y desarrollo.', cta_label: 'Ver equipos', cta_url: '/tienda/catalogo' },
+            { title: 'Servicios', eyebrow: 'Implementacion', description: 'Despliegue, soporte y garantia sobre tu infraestructura.', cta_label: 'Ver ofertas', cta_url: '/tienda/ofertas' },
+        ];
     const trending = [...sale, ...latest].filter((item, index, arr) => arr.findIndex((p) => p.id === item.id) === index).slice(0, 8);
     const bestSeller = sale.slice(0, 6);
 
@@ -188,8 +197,8 @@ export default function StorefrontHome({
                                 <img src={midTop.image} alt="" className="absolute right-0 top-0 h-full w-[48%] object-cover opacity-90 transition duration-500 group-hover:scale-105" />
                             ) : null}
                             <div className="relative z-10 max-w-[55%]">
-                                <h3>{midTop?.title || 'Urbanas y deportivas'}</h3>
-                                <p className="text-base text-[var(--ecom-brand-3)]">{midTop?.description || 'Encuentra tu estilo en el catalogo'}</p>
+                                <h3>{midTop?.title || 'Workstations'}</h3>
+                                <p className="text-base text-[var(--ecom-brand-3)]">{midTop?.description || 'Estaciones para diseno, CAD y desarrollo'}</p>
                                 <span className="mt-3 inline-flex text-sm font-bold text-[var(--ecom-brand-2)]">
                                     {midTop?.cta_label || 'Ver mas'} →
                                 </span>
@@ -213,10 +222,10 @@ export default function StorefrontHome({
                                 <h4 className="mt-1 text-[32px] font-bold leading-9 text-[var(--ecom-navy)]">
                                     {typeof midBottom === 'object' && midBottom && 'name' in midBottom
                                         ? (midBottom as StorefrontProduct).name
-                                        : ((midBottom as StorefrontBanner | null)?.title || 'Modelo del mes')}
+                                        : ((midBottom as StorefrontBanner | null)?.title || 'Servidor rack')}
                                 </h4>
                                 <p className="mt-2 text-sm font-semibold uppercase text-[var(--ecom-brand-1)]">
-                                    {(midBottom as StorefrontBanner | null)?.description || 'Prueba y financiamiento'}
+                                    {(midBottom as StorefrontBanner | null)?.description || 'Listo para datacenter'}
                                 </p>
                                 <span className="sf-btn-brand-2 mt-6 inline-flex">
                                     {(midBottom as StorefrontBanner | null)?.cta_label || 'Ver ahora'}
@@ -274,10 +283,41 @@ export default function StorefrontHome({
                 </section>
             ) : null}
 
+            <section id="servicios" className="mt-8 scroll-mt-28">
+                <div className="mb-5 flex items-end justify-between">
+                    <div>
+                        <h2 className="sf-section-title">Servicios tecnologicos</h2>
+                        <p className="mt-1 text-sm text-[var(--ecom-brand-3)]">Implementacion, soporte y equipos listos para produccion.</p>
+                    </div>
+                    <Link href="/tienda/catalogo" className="text-sm font-bold text-[var(--storefront-accent)]">
+                        Ver catalogo
+                    </Link>
+                </div>
+                <div className="grid gap-4 md:grid-cols-3">
+                    {services.slice(0, 3).map((card, index) => {
+                        const Icon = SERVICE_ICONS[index % SERVICE_ICONS.length];
+
+                        return (
+                            <article key={`${card.title}-${index}`} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
+                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--ecom-navy)] text-white">
+                                    <Icon className="size-5" />
+                                </div>
+                                {card.eyebrow ? <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-[var(--storefront-accent)]">{card.eyebrow}</p> : null}
+                                <h3 className="mt-1 text-xl font-black text-[var(--ecom-navy)]">{card.title}</h3>
+                                {card.description ? <p className="mt-2 flex-1 text-sm leading-6 text-[var(--ecom-brand-3)]">{card.description}</p> : null}
+                                <Link href={card.cta_url || '/tienda/catalogo'} className="mt-4 inline-flex text-sm font-bold text-[var(--ecom-brand-2)]">
+                                    {card.cta_label || 'Ver mas'} →
+                                </Link>
+                            </article>
+                        );
+                    })}
+                </div>
+            </section>
+
             <section className="mt-8">
                 <div className="mb-5 flex items-end justify-between">
                     <div>
-                        <h2 className="sf-section-title">{settings.home_categories_title || 'Compra por categoria'}</h2>
+                        <h2 className="sf-section-title">{settings.home_categories_title || 'Equipos por linea'}</h2>
                         {settings.home_categories_subtitle ? (
                             <p className="mt-1 text-sm text-[var(--ecom-brand-3)]">{settings.home_categories_subtitle}</p>
                         ) : null}
@@ -324,7 +364,7 @@ export default function StorefrontHome({
             <section className="mt-8">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ecom-border)] pb-4">
                     <div>
-                        <h2 className="sf-section-title">{settings.home_featured_title || 'Productos populares'}</h2>
+                        <h2 className="sf-section-title">{settings.home_featured_title || 'Equipos destacados'}</h2>
                         {settings.home_featured_subtitle ? (
                             <p className="mt-1 text-sm text-[var(--ecom-brand-3)]">{settings.home_featured_subtitle}</p>
                         ) : null}
@@ -393,7 +433,7 @@ export default function StorefrontHome({
                             <span className="inline-flex rounded-full bg-[#f5c518] px-3 py-1 text-xs font-black uppercase tracking-wide text-slate-900">
                                 {campaignPrimary.badge || 'Campana'}
                             </span>
-                            <h2 className="mt-3 text-3xl font-black uppercase md:text-4xl">{campaignPrimary.title || 'Ofertas en motos'}</h2>
+                            <h2 className="mt-3 text-3xl font-black uppercase md:text-4xl">{campaignPrimary.title || 'Infraestructura en oferta'}</h2>
                             <p className="mt-3 max-w-xl text-sm text-white/90">{campaignPrimary.description || settings.store_description}</p>
                             <Link href={campaignPrimary.cta_url || '/tienda/ofertas'} className="sf-btn-press mt-5 inline-flex rounded-lg bg-[var(--ecom-navy,#0e224d)] px-5 py-3 text-sm font-bold">
                                 {campaignPrimary.cta_label || 'Ver ofertas'}
@@ -458,12 +498,29 @@ export default function StorefrontHome({
                 ))}
             </section>
 
+            {(branches ?? []).length > 0 ? (
+                <section id="sucursales" className="mt-8 scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5">
+                    <h2 className="sf-section-title">Sucursales y entrega</h2>
+                    <p className="mt-1 text-sm text-[var(--ecom-brand-3)]">Retiro de servidores, workstations y coordinacion de implementacion.</p>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {(branches ?? []).map((branch) => (
+                            <div key={branch.id} className="rounded-xl bg-slate-50 p-4">
+                                <p className="text-sm font-bold text-[var(--ecom-navy)]">{branch.name}</p>
+                                {branch.address ? <p className="mt-1 text-xs text-[var(--ecom-brand-3)]">{branch.address}</p> : null}
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            ) : (
+                <div id="sucursales" />
+            )}
+
             <section className="mt-8 overflow-hidden rounded-2xl bg-[var(--ecom-navy,#0e224d)] p-6 text-white md:p-8">
                 <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr] md:items-center">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/60">Newsletter</p>
-                        <h2 className="mt-2 text-2xl font-black md:text-3xl">{settings.newsletter_title || 'Ofertas, test rides y lanzamientos'}</h2>
-                        <p className="mt-3 text-sm text-white/75">{settings.newsletter_description || 'Financiamiento, SOAT y promociones de taller en tu correo.'}</p>
+                        <h2 className="mt-2 text-2xl font-black md:text-3xl">{settings.newsletter_title || 'Novedades de infraestructura y soporte'}</h2>
+                        <p className="mt-3 text-sm text-white/75">{settings.newsletter_description || 'Servidores, workstations y servicios tecnologicos en tu correo.'}</p>
                         {paymentBadges.length > 0 ? (
                             <div className="mt-4 flex flex-wrap gap-2">
                                 {paymentBadges.map((badge) => (

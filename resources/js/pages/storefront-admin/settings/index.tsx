@@ -234,7 +234,7 @@ export default function StorefrontSettingsIndex() {
                                     );
                                 })}
                             </div>
-                            <SectionTitle title="Identidad de tienda" description="Nombre, descripcion y acentos CSS (--storefront-accent / soft). Defaults Megastore/motos: #fd9636 y #5bc694." />
+                            <SectionTitle title="Identidad de tienda" description="Nombre, descripcion y acentos CSS (--storefront-accent / soft). Defaults Megastore/tecnologia: #fd9636 y #5bc694." />
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
                                     <Label htmlFor="accent_color">Color principal (botones / CTA)</Label>

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Gift, MessageCircle, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Reveal } from '@/storefront/motion';
 import { useStorefrontShell } from '@/storefront/theme-shell';
@@ -259,42 +260,99 @@ export default function ThemedHome(props: HomeProps) {
             </>
         );
     } else if (theme.home === 'aisles') {
+        const soles = (product: StorefrontProduct) => `S/.${(product.sale_price ?? product.price).toFixed(2)}`;
+        const floristCard = (product: StorefrontProduct) => (
+            <Link key={product.id} href={`/tienda/productos/${product.slug}`} className="group block">
+                <div className="relative overflow-hidden bg-white">
+                    {product.sale_price ? (
+                        <span className="absolute right-2 top-2 z-10 rounded-md bg-[#f9d10d] px-2 py-1 text-sm">Dscto.</span>
+                    ) : null}
+                    {product.image ? <img src={product.image} alt={product.name} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105" /> : <div className="aspect-square bg-white" />}
+                </div>
+                <div className="px-2 py-4 text-center">
+                    <h3 className="text-base font-normal md:text-lg">{product.name}</h3>
+                    <p className="mt-2 text-xl">{soles(product)}</p>
+                </div>
+            </Link>
+        );
+        const floors = (props.categoryFloors ?? []).filter((floor) => floor.products.length > 0).slice(0, 2);
+        const promises = (props.benefitItems ?? []).slice(0, 3);
+        const promiseFallback = [
+            { title: 'Envio inmediato', description: 'Entregas el mismo dia en la ciudad. Calidad y puntualidad.' },
+            { title: 'Compra sin complicaciones', description: 'Pide por WhatsApp o llamada y coordina la entrega en minutos.' },
+            { title: 'Detalles que enamoran', description: 'Arreglos y regalos con un toque personal en cada entrega.' },
+        ];
+        const promiseItems = promises.length > 0
+            ? promises.map((item) => ({ title: item.title, description: item.description || '' }))
+            : promiseFallback;
+        const promiseIcons = [Truck, MessageCircle, Gift];
+
         body = (
             <>
-                <section className="rounded-[2rem] border p-6 md:p-8" style={{ borderColor: theme.border, background: theme.card }}>
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <p className="text-sm font-semibold" style={{ color: 'var(--storefront-accent)' }}>
-                                {props.settings.store_tagline || 'Fresco cada dia'}
-                            </p>
-                            <h1 className="mt-2 text-4xl font-bold md:text-5xl">{hero?.title || props.settings.store_name}</h1>
-                            <p className="mt-3 max-w-xl text-sm leading-7" style={{ color: theme.muted }}>
-                                {hero?.description || props.settings.store_description}
-                            </p>
+                <section>
+                    <h2 className="mb-5 mt-2 inline-flex flex-col font-medium">
+                        <span className="text-xl" style={{ color: 'var(--storefront-accent)' }}>
+                            {props.settings.store_tagline || 'Disfruta la calidad de nuestros productos'}
+                        </span>
+                        <span className="text-3xl text-black md:text-5xl">
+                            {hero?.title || props.settings.home_featured_title || 'Nuestros ultimos productos'}
+                        </span>
+                    </h2>
+                    <div className="grid grid-cols-2 gap-6 py-4 md:grid-cols-4">
+                        {(latest.length > 0 ? latest : featured).slice(0, 8).map(floristCard)}
+                    </div>
+                </section>
+
+                {floors.map((floor) => (
+                    <section key={floor.id} className="mt-10">
+                        <h2 className="mb-5 inline-flex flex-col font-medium">
+                            <span className="text-xl" style={{ color: 'var(--storefront-accent)' }}>Revisa nuestros productos</span>
+                            <span className="text-3xl text-black md:text-5xl">{floor.title}</span>
+                        </h2>
+                        <div className="grid grid-cols-2 gap-6 py-4 md:grid-cols-4">
+                            {floor.products.slice(0, 8).map(floristCard)}
                         </div>
-                        <Link href="/tienda/catalogo" className="px-5 py-3 text-sm font-semibold text-white" style={{ background: 'var(--storefront-accent)', borderRadius: theme.radius }}>
-                            Ir al pasillo
+                        <Link
+                            href={`/tienda/catalogo?category=${floor.category.slug}`}
+                            className="mx-auto mt-2 block w-max px-4 py-2 text-sm text-white"
+                            style={{ background: 'var(--storefront-accent)', borderRadius: theme.radius }}
+                        >
+                            VER CATEGORIA
                         </Link>
+                    </section>
+                ))}
+
+                <section className="mt-10 px-4 py-6 text-white" style={{ background: 'var(--storefront-accent-soft)' }}>
+                    <div className="grid items-center gap-4 md:grid-cols-3">
+                        {promiseItems.map((item, index) => {
+                            const Icon = promiseIcons[index % promiseIcons.length];
+                            return (
+                                <p key={item.title} className="flex flex-col items-center p-4 text-center text-base">
+                                    <Icon className="mb-2 size-9" />
+                                    <span>
+                                        <strong>{item.title}: </strong>
+                                        {item.description}
+                                    </span>
+                                </p>
+                            );
+                        })}
                     </div>
                 </section>
-                <section className="mt-8">
-                    <h2 className="text-2xl font-bold">Pasillos</h2>
-                    <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
-                        {props.navigationCategories.map((category) => (
-                            <Link key={category.id} href={`/tienda/catalogo?category=${category.slug}`} className="shrink-0 border px-5 py-4 text-sm font-semibold" style={{ borderColor: theme.border, background: theme.card, borderRadius: theme.radius, minWidth: '9rem' }}>
-                                {category.name}
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-                <section className="mt-8">
-                    <h2 className="text-2xl font-bold">Recomendados</h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {featured.map((product, index) => (
-                            <ProductThumb key={product.id} product={product} aspect="aspect-square" index={index} />
-                        ))}
-                    </div>
-                </section>
+
+                {sales.length > 0 ? (
+                    <section className="mt-10">
+                        <h2 className="mb-5 inline-flex flex-col font-medium">
+                            <span className="text-xl" style={{ color: 'var(--storefront-accent)' }}>Otras opciones en</span>
+                            <span className="text-3xl text-black md:text-5xl">{props.settings.home_categories_title || 'Ofertas'}</span>
+                        </h2>
+                        <div className="grid grid-cols-2 gap-6 py-4 md:grid-cols-4">
+                            {sales.slice(0, 4).map(floristCard)}
+                        </div>
+                        <Link href="/tienda/ofertas" className="mx-auto mt-2 block w-max px-4 py-2 text-sm text-white" style={{ background: 'var(--storefront-accent)', borderRadius: theme.radius }}>
+                            VER CATEGORIA
+                        </Link>
+                    </section>
+                ) : null}
             </>
         );
     } else if (theme.home === 'showcase') {

@@ -51,9 +51,9 @@ export const STOREFRONT_TEMPLATES = [
     {
         key: 'fresh',
         name: 'Fresh',
-        description: 'Pasillos frescos, cards redondas y navegacion por categorias alimentarias.',
-        useCase: 'Organico, gourmet y supermercado',
-        preview: { bg: '#f0fdf4', accent: '#16a34a', text: '#14532d' },
+        description: 'Vitrina de floreria: barra roja, logo centrado, grilla de arreglos y pie oscuro.',
+        useCase: 'Flores, regalos y entrega el mismo dia',
+        preview: { bg: '#f9fafb', accent: '#ef4444', text: '#111111' },
     },
     {
         key: 'pulse',

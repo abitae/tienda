@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { Menu, Phone, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { StorefrontShellProps } from '@/storefront/components/storefront-shell';
@@ -52,7 +52,13 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
     return function ThemedShell({ children, title, store, branches = [] }: StorefrontShellProps) {
         const theme = getThemeDefinition(template)!;
         const { props } = usePage<StorefrontPageProps>();
-        const settings = { ...defaultStorefrontSettings, ...(props.settings ?? {}) };
+        const settings = {
+            ...defaultStorefrontSettings,
+            ...(props.settings ?? {}),
+            ...(template === 'fresh'
+                ? { accent_color: theme.accentFallback, accent_color_soft: theme.accentSoftFallback }
+                : {}),
+        };
         const navigationCategories = props.navigationCategories ?? defaultStorefrontPageProps.navigationCategories;
         const footerColumns = props.footerColumns ?? defaultStorefrontPageProps.footerColumns;
         const storefrontAuth = props.storefrontAuth ?? { account: null, customer: null };
@@ -299,32 +305,52 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
                 </header>
             );
         } else if (theme.header === 'freshbar') {
+            const location = [branches[0]?.address, store.city].filter(Boolean).join(' · ');
             header = (
-                <header className={`sticky top-0 z-40 border-b ${stickyClass}`} style={{ borderColor: theme.border, background: theme.card }}>
-                    <div className="mx-auto flex flex-wrap items-center gap-3 px-4 py-4" style={{ maxWidth: theme.maxWidth }}>
-                        <Link href="/tienda" className="text-2xl font-bold" style={{ color: 'var(--storefront-accent)' }}>
-                            {storeName}
-                        </Link>
-                        <div className="min-w-[16rem] flex-1">{searchField}</div>
-                        {branchSelect}
-                        {accountLink}
-                        <Link href="/tienda/carrito" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white" style={{ background: 'var(--storefront-accent)', borderRadius: theme.radius }}>
-                            <ShoppingBag className="size-4" />
-                            {itemCount} items
-                        </Link>
+                <header className={`sticky top-0 z-40 ${stickyClass}`} style={{ background: '#fff' }}>
+                    <div className="hidden px-4 py-2 text-sm text-white md:block" style={{ background: 'var(--storefront-accent-soft)' }}>
+                        <div className="mx-auto flex items-center justify-between gap-4" style={{ maxWidth: theme.maxWidth }}>
+                            <p className="truncate">{settings.topbar_message || location || storeName}</p>
+                            {store.phone ? <p className="shrink-0">{store.phone}</p> : null}
+                        </div>
                     </div>
-                    <div className="mx-auto flex gap-2 overflow-x-auto px-4 pb-4" style={{ maxWidth: theme.maxWidth }}>
-                        {navigationCategories.map((category) => (
-                            <Link
-                                key={category.id}
-                                href={`/tienda/catalogo?category=${category.slug}`}
-                                className="shrink-0 px-4 py-2 text-sm font-medium"
-                                style={{ background: theme.surfaceAlt, borderRadius: theme.radius, color: theme.ink }}
-                            >
+                    <div className="mx-auto grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-4" style={{ maxWidth: theme.maxWidth }}>
+                        <button type="button" className="rounded p-1 md:hidden" aria-label="Menu" onClick={() => setMobileOpen(true)}>
+                            <Menu className="size-6" />
+                        </button>
+                        <span className="hidden md:block" />
+                        <Link href="/tienda" className="justify-self-center text-center text-3xl font-semibold tracking-tight md:text-4xl">
+                            {store.logo ? <img src={store.logo} alt={storeName} className="mx-auto h-14 w-auto object-contain md:h-16" /> : storeName}
+                        </Link>
+                        <div className="flex items-center justify-end gap-2">
+                            <form onSubmit={submitSearch} className="hidden items-center md:flex">
+                                <input
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder="Buscar productos..."
+                                    className="w-40 border border-gray-300 px-3 py-1.5 text-sm outline-none lg:w-52"
+                                    style={{ borderRadius: theme.radius }}
+                                />
+                                <button type="submit" aria-label="Buscar" className="px-2">
+                                    <Search className="size-6" />
+                                </button>
+                            </form>
+                            <Link href="/tienda/carrito" className={`relative inline-flex ${cartBump ? 'sf-cart-bump' : ''}`} aria-label="Carrito">
+                                <ShoppingBag className="size-6" />
+                                <span className="absolute -right-2 -top-2 inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: 'var(--storefront-accent)' }}>
+                                    {itemCount}
+                                </span>
+                            </Link>
+                        </div>
+                    </div>
+                    <nav className="mx-auto hidden items-center justify-between gap-4 px-4 pb-4 text-sm md:flex lg:text-base" style={{ maxWidth: theme.maxWidth }}>
+                        <Link href="/tienda">Inicio</Link>
+                        {navigationCategories.slice(0, 7).map((category) => (
+                            <Link key={category.id} href={`/tienda/catalogo?category=${category.slug}`}>
                                 {category.name}
                             </Link>
                         ))}
-                    </div>
+                    </nav>
                 </header>
             );
         } else if (theme.header === 'rail') {
@@ -399,15 +425,47 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
                         {children}
                     </main>
                     <ScrollToTopButton dark={theme.dark} />
-                    <footer className="mt-10 border-t" style={{ borderColor: theme.border, background: theme.surfaceAlt }}>
+                    {template === 'fresh' && store.phone ? (
+                        <>
+                            <a
+                                href={`https://wa.me/51${store.phone.replace(/\D/g, '').replace(/^51/, '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="fixed bottom-8 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg"
+                                style={{ background: '#25D366' }}
+                                aria-label="WhatsApp"
+                            >
+                                <Phone className="size-6" />
+                            </a>
+                            <a
+                                href={`tel:${store.phone}`}
+                                className="fixed bottom-8 left-6 z-50 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg md:hidden"
+                                style={{ background: '#3b3b84' }}
+                                aria-label="Llamar"
+                            >
+                                <Phone className="size-6" />
+                            </a>
+                        </>
+                    ) : null}
+                    <footer className="mt-10 border-t" style={{ borderColor: template === 'fresh' ? '#474545' : theme.border, background: template === 'fresh' ? '#222' : theme.surfaceAlt, color: template === 'fresh' ? '#fff' : theme.ink }}>
                         <div className="mx-auto grid gap-8 px-4 py-12 sm:px-6 md:grid-cols-4" style={{ maxWidth: theme.maxWidth }}>
-                            <div>
+                            <div className={template === 'fresh' ? 'rounded-xl p-4' : undefined} style={template === 'fresh' ? { background: '#222' } : undefined}>
                                 <p className="text-xl font-semibold" style={{ fontFamily: theme.displayFont || theme.fontFamily }}>
                                     {storeName}
                                 </p>
-                                <p className="mt-3 text-sm leading-7" style={{ color: theme.muted }}>
-                                    {settings.store_description || settings.footer_legal}
+                                <p className="mt-3 text-sm leading-7" style={{ color: template === 'fresh' ? '#fff' : theme.muted }}>
+                                    {template === 'fresh'
+                                        ? (settings.store_tagline || 'Entregas el mismo dia. Coordinacion por WhatsApp o llamada.')
+                                        : (settings.store_description || settings.footer_legal)}
                                 </p>
+                                {template === 'fresh' && store.phone ? (
+                                    <p className="mt-3 text-sm">
+                                        WhatsApp:{' '}
+                                        <a href={`https://wa.me/51${store.phone.replace(/\D/g, '').replace(/^51/, '')}`} target="_blank" rel="noreferrer" className="underline">
+                                            {store.phone}
+                                        </a>
+                                    </p>
+                                ) : null}
                                 {topLinks.length > 0 ? (
                                     <div className="mt-4 flex flex-wrap gap-3 text-sm">
                                         {topLinks.map((link) => (
@@ -421,7 +479,7 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
                             {footerColumns.slice(0, 2).map((column) => (
                                 <div key={column.id}>
                                     <p className="text-sm font-semibold uppercase tracking-[0.18em]">{column.title}</p>
-                                    <div className="mt-3 space-y-2 text-sm" style={{ color: theme.muted }}>
+                                    <div className="mt-3 space-y-2 text-sm" style={{ color: template === 'fresh' ? '#fff' : theme.muted }}>
                                         {column.items.map((item) => (
                                             <Link key={item.id} href={item.url || '/tienda'} className="block hover:opacity-80">
                                                 {item.title}
@@ -432,7 +490,7 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
                             ))}
                             <div>
                                 <p className="text-sm font-semibold uppercase tracking-[0.18em]">Categorias</p>
-                                <div className="mt-3 space-y-2 text-sm" style={{ color: theme.muted }}>
+                                <div className="mt-3 space-y-2 text-sm" style={{ color: template === 'fresh' ? '#fff' : theme.muted }}>
                                     {navigationCategories.slice(0, 8).map((category) => (
                                         <Link key={category.id} href={`/tienda/catalogo?category=${category.slug}`} className="block">
                                             {category.name}
@@ -441,7 +499,7 @@ export function createThemedShell(template: Exclude<StorefrontTemplateKey, 'mega
                                 </div>
                             </div>
                         </div>
-                        <div className="border-t px-4 py-4 text-center text-xs" style={{ borderColor: theme.border, color: theme.muted }}>
+                        <div className="border-t px-4 py-4 text-center text-xs" style={{ borderColor: template === 'fresh' ? '#474545' : theme.border, color: template === 'fresh' ? '#fff' : theme.muted }}>
                             {settings.footer_legal || `© ${new Date().getFullYear()} ${storeName}`}
                         </div>
                     </footer>
